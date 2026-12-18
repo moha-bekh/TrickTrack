@@ -85,13 +85,13 @@ export function SpotDetail({ id }: { id: string }) {
   const byId = trickMap(useTricks());
   const active = useActiveSession();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<{ name: string; kind: SpotKind | null; note: string }>({ name: '', kind: null, note: '' });
+  const [draft, setDraft] = useState<{ name: string; kind: SpotKind | null; note: string; address: string }>({ name: '', kind: null, note: '', address: '' });
   if (!spots || !stats) return null;
   const spot = spots.find((s) => s.id === id);
   if (!spot) return <TopBar title={t('Spot introuvable')} backTo="/spots" />;
 
   const edit = () => {
-    setDraft({ name: spot.name, kind: spot.kind ?? null, note: spot.note ?? '' });
+    setDraft({ name: spot.name, kind: spot.kind ?? null, note: spot.note ?? '', address: spot.address ?? '' });
     setEditing(true);
   };
 
@@ -127,9 +127,17 @@ export function SpotDetail({ id }: { id: string }) {
           </Button>
         )}
         <a href={mapsUrl(spot)} target="_blank" rel="noreferrer" className="key flex min-h-12 items-center justify-between gap-3 rounded-[14px] border border-line bg-card px-4 font-bold">
-          {t('Itinéraire dans Plans')}
+          <span className="min-w-0 py-2">
+            <span className="block">{t('Itinéraire dans Plans')}</span>
+            {spot.address && <span className="block truncate text-sm font-semibold text-ink-soft">{spot.address}</span>}
+          </span>
           <Icon name="arrowRight" size={18} />
         </a>
+        {!spot.address && (
+          <button type="button" className="justify-self-start py-1 text-sm font-semibold text-ink-soft underline underline-offset-4" onClick={edit}>
+            {t('Ajoute l’adresse pour un itinéraire précis')}
+          </button>
+        )}
       </div>
 
       <SpotPhotos spot={spot} />
@@ -186,6 +194,14 @@ export function SpotDetail({ id }: { id: string }) {
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               aria-label={t('Nom du spot')}
               className="h-12 rounded-[14px] border-2 border-line bg-card px-3 text-lg font-semibold outline-none focus:border-ink"
+            />
+            <input
+              value={draft.address}
+              onChange={(e) => setDraft({ ...draft, address: e.target.value })}
+              placeholder={t('Adresse (rue, ville)')}
+              aria-label={t('Adresse')}
+              autoComplete="street-address"
+              className="h-12 rounded-[14px] border-2 border-line bg-card px-3 text-base font-semibold outline-none placeholder:text-faint focus:border-ink"
             />
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Type')}>
               {SPOT_KINDS.map((k) => {

@@ -35,6 +35,8 @@ export interface Spot {
   name: string;
   kind?: SpotKind;
   note?: string;
+  /** Adresse libre, utilisée pour l'itinéraire et le partage (sinon on cherche le nom). */
+  address?: string;
   createdAt: number;
 }
 

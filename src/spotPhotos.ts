@@ -15,9 +15,9 @@ export function fitSize(width: number, height: number, max = SPOT_PHOTO_MAX_SIDE
 }
 
 /** Texte joint au partage d'un spot. */
-export function spotShareText(spot: Pick<Spot, 'name' | 'kind' | 'note'>): string {
+export function spotShareText(spot: Pick<Spot, 'name' | 'kind' | 'note' | 'address'>): string {
   const head = spot.kind ? `${spot.name} · ${SPOT_KIND_LABEL[spot.kind]}` : spot.name;
-  return [t('On ride ici ? {name}', { name: head }), spot.note?.trim()].filter(Boolean).join('\n\n');
+  return [t('On ride ici ? {name}', { name: head }), spot.address?.trim(), spot.note?.trim()].filter(Boolean).join('\n\n');
 }
 
 /** Nom de fichier lisible pour une photo partagée. */

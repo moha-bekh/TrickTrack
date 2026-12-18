@@ -108,4 +108,10 @@ export function spotStats(spotId: string, sessions: Session[], attempts: Attempt
 }
 
 /** Lien vers Plans (recherche par nom) : pas de coordonnées stockées, rien à géolocaliser. */
-export const mapsUrl = (spot: Pick<Spot, 'name'>) => `https://maps.apple.com/?q=${encodeURIComponent(spot.name)}`;
+/** Lien Plans : l'adresse si elle est renseignée (le nom sert d'étiquette), sinon une recherche du nom. */
+export const mapsUrl = (spot: Pick<Spot, 'name' | 'address'>) => {
+  const address = spot.address?.trim();
+  return address
+    ? `https://maps.apple.com/?address=${encodeURIComponent(address)}&q=${encodeURIComponent(spot.name)}`
+    : `https://maps.apple.com/?q=${encodeURIComponent(spot.name)}`;
+};

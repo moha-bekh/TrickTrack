@@ -61,11 +61,12 @@ export function createActions(db: TrickDB, live: LiveSession) {
       return id;
     },
 
-    async updateSpot(id: string, changes: { name?: string; kind?: SpotKind | null; note?: string }) {
+    async updateSpot(id: string, changes: { name?: string; kind?: SpotKind | null; note?: string; address?: string }) {
       const patch: Partial<Spot> = {};
       if (changes.name !== undefined && cleanSpotName(changes.name)) patch.name = cleanSpotName(changes.name);
       if (changes.kind !== undefined) patch.kind = changes.kind ?? undefined;
       if (changes.note !== undefined) patch.note = changes.note.trim() || undefined;
+      if (changes.address !== undefined) patch.address = changes.address.replace(/\s+/g, ' ').trim() || undefined;
       await db.spots.update(id, patch);
     },
 

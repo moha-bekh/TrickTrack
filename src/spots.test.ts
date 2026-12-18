@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spotKey, spotStats, spotSummaries } from './spots';
+import { mapsUrl, spotKey, spotStats, spotSummaries } from './spots';
 import type { Attempt, Session, Spot } from './types';
 
 const spot = (id: string, createdAt = 0): Spot => ({ id, name: id, createdAt });
@@ -36,5 +36,11 @@ describe('spots', () => {
     const s = spotStats('bercy', sessions, attempts);
     expect(s).toMatchObject({ sessions: 1, attempts: 7, landed: 6, rate: 86, lastVisit: 1 });
     expect(s.pairs).toEqual([{ trickId: 'kickflip', stance: 'regular', attempts: 5, rate: 80, elsewhere: 25 }]);
+  });
+
+  it('ouvre Plans sur l’adresse si elle est renseignée, sinon cherche le nom', () => {
+    expect(mapsUrl({ name: 'Bercy' })).toBe('https://maps.apple.com/?q=Bercy');
+    expect(mapsUrl({ name: 'Bercy', address: '  ' })).toBe('https://maps.apple.com/?q=Bercy');
+    expect(mapsUrl({ name: 'Bercy', address: '8 bd de Bercy, Paris' })).toBe('https://maps.apple.com/?address=8%20bd%20de%20Bercy%2C%20Paris&q=Bercy');
   });
 });

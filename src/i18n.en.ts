@@ -442,4 +442,7 @@ export const EN: Record<string, string> = {
   '{n} photo n’a pas pu être lue.': '{n} photo couldn’t be read.',
   '{n} photos n’ont pas pu être lues.': '{n} photos couldn’t be read.',
   'On ride ici ? {name}': 'Skate here? {name}',
+  'Ajoute l’adresse pour un itinéraire précis': 'Add the address for exact directions',
+  'Adresse (rue, ville)': 'Address (street, city)',
+  Adresse: 'Address',
 };
