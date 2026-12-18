@@ -4,7 +4,8 @@ import { actions } from '../actions';
 import { canPin, isPinned } from '../focus';
 import { live, useActiveSession } from '../session';
 import { Icon } from '../components/icons';
-import { Button, Empty, LastAttempts, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
+import { TrickPlateau } from '../components/PlateauCard';
+import { Button, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
 import { useClips, useFocus, usePairView, useTricks } from '../hooks';
 import { CLIP_WARNING_BYTES, MAX_FOCUS, SOLID_THRESHOLD } from '../rules';
 import { locale, t, tn } from '../i18n';
@@ -96,6 +97,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
             {msg && <p className="mt-2 text-sm text-progress">{msg}</p>}
           </div>
 
+          <TrickPlateau trickId={trickId} stance={stance} />
           <Section title={t('Réussite par session')}>
             {series.length === 0 ? (
               <Empty>{t('La courbe apparaîtra après la première session.')}</Empty>
@@ -157,7 +159,10 @@ function Clips({ trickId, stance, sessionId }: { trickId: string; stance: Stance
   };
 
   return (
-    <Section title={`Clips · ${clips?.length ?? 0}`}>
+    <Section
+      title={`Clips · ${clips?.length ?? 0}`}
+      right={(clips?.length ?? 0) >= 2 ? <LinkButton onClick={() => go(`/compare/${trickId}/${stance}`)}>{t('Comparer')}</LinkButton> : undefined}
+    >
       <input ref={gallery} type="file" accept="video/*" className="hidden" onChange={onFile} />
       <input ref={camera} type="file" accept="video/*" capture="environment" className="hidden" onChange={onFile} />
       <div className="grid grid-cols-2 gap-2">

@@ -222,3 +222,33 @@ describe('« À bosser »', () => {
     db.close();
   });
 });
+
+describe('session en direct : taps de l’écran verrouillé et de la montre', () => {
+  it('chaque tap devient une tentative du couple en cours, une seule fois même rejoué', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: ollie });
+    const tap = { id: 'a', sessionId: id, landed: true, timestamp: Date.now() + 5 };
+    await live.recordTaps([tap]);
+    await live.recordTaps([tap]); // rejoué après un plantage avant l'acquittement
+    const list = await db.attempts.where('sessionId').equals(id).toArray();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: 'tap-a', trickId: 'ollie', stance: 'regular', landed: true, timestamp: tap.timestamp });
+  });
+
+  it('ignore les taps d’une autre session, et sans session active', async () => {
+    const { db, live } = setup();
+    expect(await live.recordTaps([{ id: 'x', sessionId: 'old', landed: true, timestamp: Date.now() }])).toEqual([]);
+    await live.start({ pair: ollie });
+    await live.recordTaps([{ id: 'y', sessionId: 'other', landed: false, timestamp: Date.now() }]);
+    expect(await db.attempts.count()).toBe(0);
+  });
+
+  it('une annulation de la montre supprime la tentative du tap', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: kickflip });
+    const now = Date.now();
+    await live.recordTaps([{ id: 'a', sessionId: id, landed: false, timestamp: now }]);
+    await live.recordTaps([{ id: 'undo-a', undoes: 'a', sessionId: id, landed: false, timestamp: now + 1 }]);
+    expect(await db.attempts.count()).toBe(0);
+  });
+});

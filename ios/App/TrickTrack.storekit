@@ -1,0 +1,81 @@
+{
+  "identifier" : "6A1F2B3C",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6A1F2B3C01",
+      "localizations" : [
+        {
+          "description" : "Un petit coup de pouce pour TrickTrack.",
+          "displayName" : "Petit pourboire",
+          "locale" : "fr_FR"
+        },
+        {
+          "description" : "A small boost for TrickTrack.",
+          "displayName" : "Small tip",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.moha.tricktrack.tip.small",
+      "referenceName" : "Petit pourboire",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "6A1F2B3C02",
+      "localizations" : [
+        {
+          "description" : "Un pourboire pour faire vivre TrickTrack.",
+          "displayName" : "Pourboire",
+          "locale" : "fr_FR"
+        },
+        {
+          "description" : "A tip to keep TrickTrack going.",
+          "displayName" : "Tip",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.moha.tricktrack.tip.medium",
+      "referenceName" : "Pourboire",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6A1F2B3C03",
+      "localizations" : [
+        {
+          "description" : "Un gros merci pour TrickTrack.",
+          "displayName" : "Gros pourboire",
+          "locale" : "fr_FR"
+        },
+        {
+          "description" : "A big thank-you for TrickTrack.",
+          "displayName" : "Big tip",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.moha.tricktrack.tip.large",
+      "referenceName" : "Gros pourboire",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "S7U7G682KP",
+    "_locale" : "fr_FR",
+    "_storefront" : "FRA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

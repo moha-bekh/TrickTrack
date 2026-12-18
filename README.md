@@ -16,6 +16,14 @@ npm run preview -- --host   # servir le build sur le réseau local
 - `src/stats.ts` : dérivations pures (score, statut, vue de couple, bilan de session, médailles, échauffement).
 - `src/session.ts` : la session en direct (cycle de vie, échauffement, « bosser ce couple ») et sa vue.
 - `src/focus.ts` : les règles « À bosser ».
+- `src/plateau.ts` : les plateaux (« Tu stagnes sur ») et leurs pistes (trick plus simple, meilleur spot, filmer).
+- `src/skateGame.ts` : Game of S.K.A.T.E. hors ligne (2 à 4 joueurs, un téléphone) ; partie en mémoire, aucune tentative créée. Écran `#/skate`.
+- `src/recap.ts` : bilan du mois (pur, testé) ; `src/recapImage.ts` dessine l'image 1080×1350 ; `src/shareImage.ts` la partage (feuille iOS / Web Share / téléchargement). Écran `#/recap[/AAAA-MM]`.
+- `src/path.ts` : le parcours de progression (tricks prérequis, étapes faites / débloquées / verrouillées, prochains tricks). Écran `#/path`.
+- `src/clipCompare.ts` : logique pure de la comparaison de deux clips (ordre, choix par défaut, frise commune, image par image) ; `src/components/ClipCompare.tsx` les lit ensemble ; écran `#/compare/<trickId>/<position>`.
+- `src/liveTaps.ts` : taps de l'écran verrouillé / de la montre → tentatives (pur, testé) ; `src/liveActivity.ts` : pont vers l'activité en direct (plugin natif LiveSession), monté une fois dans `App.tsx`.
+- `src/watchTaps.ts` : annulations venues de l'Apple Watch (entrées `undoes` de la file de taps → tentatives à supprimer). App montre : `ios/App/TrickTrackWatch` (SwiftUI, watchOS 10), relais iPhone `ios/App/App/WatchRelay.swift`, protocole `ios/App/Shared/WatchProtocol.swift`.
+- `src/tips.ts` + `src/components/TipJar.tsx` : pourboires facultatifs (StoreKit 2, plugin natif TipJar ; produits de test dans `ios/App/TrickTrack.storekit`).
 - `src/actions.ts` : les autres écritures (répertoire, clips, sauvegarde). Reçoit la base, comme `src/backup.ts`.
 - `src/device.ts` : tout l'état local de l'appareil (adapter localStorage, ou mémoire en test).
 - `src/hooks.ts` : lectures réactives. Les écrans n'écrivent jamais directement en base.

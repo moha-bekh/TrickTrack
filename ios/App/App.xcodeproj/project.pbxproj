@@ -7,8 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		02EFA4105F9DF7075F819853 /* LiveSessionShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */; };
+		152939DDE0A634B67A8C9C53 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4DC9D915335CD5AE5259315F /* Assets.xcassets */; };
+		18B6C7C388CC19764B7D14D4 /* TipJarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF7458E4C345E8C74FDBB0BC /* TipJarPlugin.swift */; };
 		21960C19C256C6E95BCDE5A1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 84F5F55F986FB4949A017FCE /* WidgetKit.framework */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		3D6B374525043039D26D71F9 /* TrickTrackWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE09CA37E85F36A6409C344 /* TrickTrackWatchApp.swift */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
@@ -16,17 +20,33 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		532F6CEC059F330FFCF510AC /* TrickTrackWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA1584B7751C2AD71DAC215A /* TrickTrackWidget.swift */; };
+		5DFAD32796E64785052C6920 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114A763F154D980070F3FB24 /* WatchProtocol.swift */; };
+		67D1AC2DF42F497E124C416F /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 575F21A4543D55518775E7ED /* Localizable.strings */; };
+		6ABBE1FF225A2AA87273FEE8 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114A763F154D980070F3FB24 /* WatchProtocol.swift */; };
 		7A1C0E0000000000000000A2 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0E0000000000000000A1 /* InfoPlist.strings */; };
 		957046F868C8535A67DC047C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8D0C33117B4B5EDEE4F69196 /* Localizable.strings */; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+		990F4274D3B228F385B57F15 /* LiveSessionShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */; };
+		9CDCAADA3EB6DEAB50A11109 /* LiveSessionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FA1B9D53C05E5D8E56DF05B /* LiveSessionPlugin.swift */; };
 		A04044A39E83F2745200B8C2 /* TrickTrackWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 426E2A43493C3981208B06EF /* TrickTrackWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B2E210B48A3D5EFECAB4C08E /* TrickTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 1A5F4ED722225176DC14D9C6 /* TrickTrackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E29A3547504145D48CB8D490 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F01F4AF7397DEA85512700EE /* Foundation.framework */; };
 		E358D518AB69CA090398B738 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7B879867E96BBE4AF5A763AA /* SwiftUI.framework */; };
+		E52AA259CA0E4B42FD29C84F /* LiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAE27DF3F44E2DA33D4344C6 /* LiveActivityWidget.swift */; };
+		E795E7E4E90AC9D73D65B435 /* WatchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D811FE03664ACB17BC93B947 /* WatchModel.swift */; };
+		EFB7ED4A9C6B8D0AB7BF888C /* WatchRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A783D2770C42AFD3535722F /* WatchRelay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		6FB3F8F696FF033F752C9829 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 876AC4FDA93B1496067CE4C8;
+			remoteInfo = TrickTrackWatch;
+		};
 		CBD93722C15840DF35D9166C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
@@ -37,6 +57,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		46E20624E590168B2B5D6E82 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B2E210B48A3D5EFECAB4C08E /* TrickTrackWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9C328FF993D0489D519FF457 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -51,8 +82,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0FE09CA37E85F36A6409C344 /* TrickTrackWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrickTrackWatchApp.swift; sourceTree = "<group>"; };
+		114A763F154D980070F3FB24 /* WatchProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchProtocol.swift; sourceTree = "<group>"; };
+		1A5F4ED722225176DC14D9C6 /* TrickTrackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrickTrackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		426E2A43493C3981208B06EF /* TrickTrackWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrickTrackWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4DC9D915335CD5AE5259315F /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -60,19 +95,29 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		6A783D2770C42AFD3535722F /* WatchRelay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchRelay.swift; sourceTree = "<group>"; };
 		6B448A63163F634DC347F36D /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		74AB470836DCF15B9F00163D /* TrickTrack.storekit */ = {isa = PBXFileReference; includeInIndex = 1; path = TrickTrack.storekit; sourceTree = "<group>"; };
 		7A1C0E0000000000000000A3 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7A1C0E0000000000000000A4 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7B879867E96BBE4AF5A763AA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		815D193181D3BF8635B33B60 /* TrickTrackWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = TrickTrackWidget.entitlements; sourceTree = "<group>"; };
 		84F5F55F986FB4949A017FCE /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		8FA1B9D53C05E5D8E56DF05B /* LiveSessionPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveSessionPlugin.swift; sourceTree = "<group>"; };
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		B6C99DB2727326822C07769B /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BDB7E3CC2C851A394086056D /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		CA1FEC97DEEC7C82960DC4CC /* fr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D42202E248C6831457238FE1 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		D46EC249665A5E99BE1312F2 /* fr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D811FE03664ACB17BC93B947 /* WatchModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchModel.swift; sourceTree = "<group>"; };
+		DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveSessionShared.swift; sourceTree = "<group>"; };
+		DF7458E4C345E8C74FDBB0BC /* TipJarPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TipJarPlugin.swift; sourceTree = "<group>"; };
+		E44F251297C4ACB76C2D87E0 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EA1584B7751C2AD71DAC215A /* TrickTrackWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrickTrackWidget.swift; sourceTree = "<group>"; };
+		EAE27DF3F44E2DA33D4344C6 /* LiveActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityWidget.swift; sourceTree = "<group>"; };
 		F01F4AF7397DEA85512700EE /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
 
@@ -95,6 +140,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BAB732D6419AF221EBF7E21F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -104,8 +156,29 @@
 				A72691F7861F4C2F37582C82 /* iOS */,
 				84F5F55F986FB4949A017FCE /* WidgetKit.framework */,
 				7B879867E96BBE4AF5A763AA /* SwiftUI.framework */,
+				2E1AC86E61769B36315137FB /* watchOS */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		2E1AC86E61769B36315137FB /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				D42202E248C6831457238FE1 /* Foundation.framework */,
+			);
+			name = watchOS;
+			sourceTree = "<group>";
+		};
+		4D02BAB960DE8619564FAEE5 /* TrickTrackWatch */ = {
+			isa = PBXGroup;
+			children = (
+				0FE09CA37E85F36A6409C344 /* TrickTrackWatchApp.swift */,
+				D811FE03664ACB17BC93B947 /* WatchModel.swift */,
+				4DC9D915335CD5AE5259315F /* Assets.xcassets */,
+				575F21A4543D55518775E7ED /* Localizable.strings */,
+			);
+			name = TrickTrackWatch;
+			path = TrickTrackWatch;
 			sourceTree = "<group>";
 		};
 		504EC2FB1FED79650016851F = {
@@ -115,6 +188,9 @@
 				504EC3051FED79650016851F /* Products */,
 				2A4C286D2BA1B47E5819128D /* Frameworks */,
 				A48BC5BA6212C74B8A1895A0 /* TrickTrackWidget */,
+				96FA6CAE2E6FAB0C39605CBB /* Shared */,
+				74AB470836DCF15B9F00163D /* TrickTrack.storekit */,
+				4D02BAB960DE8619564FAEE5 /* TrickTrackWatch */,
 			);
 			sourceTree = "<group>";
 		};
@@ -123,6 +199,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				426E2A43493C3981208B06EF /* TrickTrackWidget.appex */,
+				1A5F4ED722225176DC14D9C6 /* TrickTrackWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -142,8 +219,21 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				6B448A63163F634DC347F36D /* App.entitlements */,
+				DF7458E4C345E8C74FDBB0BC /* TipJarPlugin.swift */,
+				8FA1B9D53C05E5D8E56DF05B /* LiveSessionPlugin.swift */,
+				6A783D2770C42AFD3535722F /* WatchRelay.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		96FA6CAE2E6FAB0C39605CBB /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */,
+				114A763F154D980070F3FB24 /* WatchProtocol.swift */,
+			);
+			name = Shared;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		A48BC5BA6212C74B8A1895A0 /* TrickTrackWidget */ = {
@@ -153,6 +243,7 @@
 				B6C99DB2727326822C07769B /* Info.plist */,
 				815D193181D3BF8635B33B60 /* TrickTrackWidget.entitlements */,
 				8D0C33117B4B5EDEE4F69196 /* Localizable.strings */,
+				EAE27DF3F44E2DA33D4344C6 /* LiveActivityWidget.swift */,
 			);
 			name = TrickTrackWidget;
 			path = TrickTrackWidget;
@@ -177,11 +268,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				9C328FF993D0489D519FF457 /* Embed Foundation Extensions */,
+				46E20624E590168B2B5D6E82 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				C448C5976932ED7C655AE025 /* PBXTargetDependency */,
+				746CC1E222C7BDFFF4836D5F /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -189,6 +282,23 @@
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
+			productType = "com.apple.product-type.application";
+		};
+		876AC4FDA93B1496067CE4C8 /* TrickTrackWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7321D1672BE3892AA5845C4D /* Build configuration list for PBXNativeTarget "TrickTrackWatch" */;
+			buildPhases = (
+				D0094DC01E31607D80A6B05F /* Sources */,
+				BAB732D6419AF221EBF7E21F /* Frameworks */,
+				F783802ED1516E9FCBFD91EC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TrickTrackWatch;
+			productName = TrickTrackWatch;
+			productReference = 1A5F4ED722225176DC14D9C6 /* TrickTrackWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 		DE1C57A7D193D2ABBD48DCB9 /* TrickTrackWidget */ = {
@@ -222,6 +332,10 @@
 						LastSwiftMigration = 1100;
 						ProvisioningStyle = Automatic;
 					};
+					876AC4FDA93B1496067CE4C8 = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
@@ -243,6 +357,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				DE1C57A7D193D2ABBD48DCB9 /* TrickTrackWidget */,
+				876AC4FDA93B1496067CE4C8 /* TrickTrackWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -269,6 +384,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F783802ED1516E9FCBFD91EC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				152939DDE0A634B67A8C9C53 /* Assets.xcassets in Resources */,
+				67D1AC2DF42F497E124C416F /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -277,6 +401,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				532F6CEC059F330FFCF510AC /* TrickTrackWidget.swift in Sources */,
+				990F4274D3B228F385B57F15 /* LiveSessionShared.swift in Sources */,
+				E52AA259CA0E4B42FD29C84F /* LiveActivityWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,12 +414,33 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
+				02EFA4105F9DF7075F819853 /* LiveSessionShared.swift in Sources */,
+				18B6C7C388CC19764B7D14D4 /* TipJarPlugin.swift in Sources */,
+				9CDCAADA3EB6DEAB50A11109 /* LiveSessionPlugin.swift in Sources */,
+				5DFAD32796E64785052C6920 /* WatchProtocol.swift in Sources */,
+				EFB7ED4A9C6B8D0AB7BF888C /* WatchRelay.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0094DC01E31607D80A6B05F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3D6B374525043039D26D71F9 /* TrickTrackWatchApp.swift in Sources */,
+				E795E7E4E90AC9D73D65B435 /* WatchModel.swift in Sources */,
+				6ABBE1FF225A2AA87273FEE8 /* WatchProtocol.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		746CC1E222C7BDFFF4836D5F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TrickTrackWatch;
+			target = 876AC4FDA93B1496067CE4C8 /* TrickTrackWatch */;
+			targetProxy = 6FB3F8F696FF033F752C9829 /* PBXContainerItemProxy */;
+		};
 		C448C5976932ED7C655AE025 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = TrickTrackWidget;
@@ -309,6 +456,15 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		575F21A4543D55518775E7ED /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				CA1FEC97DEEC7C82960DC4CC /* fr */,
+				E44F251297C4ACB76C2D87E0 /* en */,
+			);
+			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 		7A1C0E0000000000000000A1 /* InfoPlist.strings */ = {
@@ -332,6 +488,65 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		01E8B441918491A98081D0E6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = S7U7G682KP;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TrickTrack;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.moha.tricktrack;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moha.tricktrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		11BB5BABC955DDBFD6E700E4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = S7U7G682KP;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TrickTrack;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.moha.tricktrack;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moha.tricktrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 		320D968C61A62F61E35518A9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -568,6 +783,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7321D1672BE3892AA5845C4D /* Build configuration list for PBXNativeTarget "TrickTrackWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				01E8B441918491A98081D0E6 /* Release */,
+				11BB5BABC955DDBFD6E700E4 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

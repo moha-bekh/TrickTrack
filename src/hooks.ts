@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db, META_KEYS, type BlackBelt } from './db';
 import { spotStats, spotSummaries } from './spots';
-import { allStats, beltProgress, indexAttempts, pairView, sessionReport } from './stats';
+import { plateaus, type Plateau } from './plateau';
+import { allStats, beltProgress, indexAttempts, pairKey, pairView, sessionReport } from './stats';
 import type { Spot, Stance, Trick } from './types';
 
 export const useTricks = () => useLiveQuery(() => db.tricks.toArray(), []);
@@ -76,3 +77,30 @@ export function useSpotStats(spotId: string) {
 }
 
 export const spotMap = (spots: Spot[] | undefined) => new Map((spots ?? []).map((s) => [s.id, s]));
+
+/* ── Plateaux ── */
+
+/** Clés des couples qui ont au moins un clip (lit l'index, pas les vidéos). */
+export const useClipKeys = () =>
+  useLiveQuery(async () => {
+    const keys = await db.clips.orderBy('[trickId+stance]').uniqueKeys();
+    return new Set(keys.map((k) => pairKey(...(k as unknown as [string, Stance]))));
+  }, []);
+
+/** Tous les plateaux en cours, du plus récemment travaillé au plus ancien. */
+export function usePlateaus(): Plateau[] | undefined {
+  const tricks = useTricks();
+  const attempts = useAttempts();
+  const sessions = useSessions();
+  const clipKeys = useClipKeys();
+  return useMemo(
+    () => (tricks && attempts && sessions && clipKeys ? plateaus(tricks, attempts, sessions, clipKeys) : undefined),
+    [tricks, attempts, sessions, clipKeys],
+  );
+}
+
+/** Le plateau d'un couple, ou null s'il ne stagne pas (undefined pendant le chargement). */
+export function usePlateau(trickId: string, stance: Stance): Plateau | null | undefined {
+  const list = usePlateaus();
+  return list && (list.find((p) => p.trickId === trickId && p.stance === stance) ?? null);
+}

@@ -23,7 +23,17 @@ export function History() {
 
   return (
     <div>
-      <TopBar title={t('Historique')} meta={tn(sessions.length, '{n} session', '{n} sessions')} />
+      <TopBar
+        title={t('Historique')}
+        meta={tn(sessions.length, '{n} session', '{n} sessions')}
+        right={
+          sessions.length > 0 ? (
+            <button type="button" onClick={() => go('/recap')} className="min-h-11 rounded-[13px] border border-line bg-card px-3 text-sm font-bold active:bg-card-soft">
+              {t('Bilan')}
+            </button>
+          ) : undefined
+        }
+      />
       {sessions.length === 0 ? (
         <div className="p-4"><Empty>{t('Aucune session pour l’instant. Lance la première depuis l’onglet Session : un tap par essai, posé ou raté.')}</Empty></div>
       ) : (

@@ -16,6 +16,8 @@ import { nextFocus } from './focus';
 import { trickMap, useAttempts, useFocus, useTricks } from './hooks';
 import { indexAttempts, pairKey, pairView, type PairView, type WarmupItem } from './stats';
 import { type Attempt, type Focus, type Pair, type Session, type Trick } from './types';
+import { applyTaps } from './liveTaps';
+import { splitUndos, type QueuedTap } from './watchTaps';
 
 export interface WarmupProgress {
   items: WarmupItem[];
@@ -197,6 +199,21 @@ export function createLiveSession(db: TrickDB, store: DeviceStore) {
       const attempt: Attempt = { id: newId(), sessionId: s.sessionId, trickId: pair.trickId, stance: pair.stance, landed, timestamp: stamp() };
       await db.attempts.add(attempt);
       return attempt;
+    },
+
+    /**
+     * Taps de l'écran verrouillé ou de la montre → tentatives de la session active, à l'heure du tap.
+     * Idempotent : chaque tap donne la tentative « tap-<id> » (bulkPut), rejouer un tap ne double rien.
+     * Entrées d'annulation de la montre (undoes) : supprime la tentative « tap-<undoes> ».
+     * Taps d'une autre session (ou sans session active) ignorés. N'utilise pas `this` (passé en callback).
+     */
+    async recordTaps(queue: QueuedTap[]): Promise<Attempt[]> {
+      const { taps, undone } = splitUndos(queue);
+      if (undone.length) await db.attempts.bulkDelete(undone);
+      const s = await active();
+      const list = applyTaps(taps, s, currentPair(await own()), await db.tricks.toArray());
+      if (list.length) await db.attempts.bulkPut(list);
+      return list;
     },
 
     /** Annule le dernier essai de la session active. */

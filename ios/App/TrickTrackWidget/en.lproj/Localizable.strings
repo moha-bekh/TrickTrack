@@ -1,1 +1,10 @@
 "widget.description" = "Your weekly streak and the next trick to work on.";
+
+/* Session Live Activity (LiveActivityWidget.swift) */
+"live.session" = "Session";
+"live.tally %lld %lld" = "%1$lld/%2$lld landed";
+"live.missed" = "Missed";
+"live.landed" = "Landed";
+"live.missed.a11y" = "Missed attempt";
+"live.landed.a11y" = "Landed attempt";
+"live.noTrick" = "Pick a trick in the app";

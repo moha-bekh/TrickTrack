@@ -16,6 +16,8 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(GlassTabBarPlugin())
         bridge?.registerPluginInstance(WidgetBridgePlugin())
+        bridge?.registerPluginInstance(TipJarPlugin())
+        bridge?.registerPluginInstance(LiveSessionPlugin())
     }
 }
 

@@ -1,1 +1,10 @@
 "widget.description" = "Ta série de semaines et le prochain trick à bosser.";
+
+/* Live Activity de session (LiveActivityWidget.swift) */
+"live.session" = "Session";
+"live.tally %lld %lld" = "%1$lld/%2$lld posés";
+"live.missed" = "Raté";
+"live.landed" = "Posé";
+"live.missed.a11y" = "Essai raté";
+"live.landed.a11y" = "Essai posé";
+"live.noTrick" = "Choisis un trick dans l’app";

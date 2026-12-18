@@ -181,5 +181,8 @@ struct TrickTrackWidget: Widget {
 
 @main
 struct TrickTrackWidgetBundle: WidgetBundle {
-    var body: some Widget { TrickTrackWidget() }
+    var body: some Widget {
+        TrickTrackWidget()
+        TrickTrackLiveActivity()
+    }
 }

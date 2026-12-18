@@ -12,6 +12,7 @@ import { go } from '../router';
 import { pairKey, revisionList } from '../stats';
 import { LANGS, lang, locale, setLang, t, tn, type Lang } from '../i18n';
 import { STANCE_LABEL } from '../types';
+import { TipJar } from '../components/TipJar';
 
 export function More() {
   const { tricks, stats } = useStats();
@@ -66,6 +67,7 @@ export function More() {
           </li>
         </ul>
       </Section>
+      <TipJar />
       <About />
     </div>
   );

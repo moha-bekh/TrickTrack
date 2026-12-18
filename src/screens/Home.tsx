@@ -11,6 +11,8 @@ import { Medal } from '../components/medals';
 import { DEVICE_KEYS, useDevice } from '../device';
 import { Icon } from '../components/icons';
 import { FocusList } from '../components/FocusList';
+import { PlateauSection } from '../components/PlateauCard';
+import { RecapCard } from '../components/RecapCard';
 import { compareByBelt, formatScore, sortTricks, pairKey, revisionList, suggestions } from '../stats';
 import {
   BELTS,
@@ -83,6 +85,7 @@ export function Home() {
             t('Démarrer une session')
           )}
         </Button>
+        <RecapCard />
       </header>
 
       {belts && (
@@ -98,6 +101,14 @@ export function Home() {
           </a>
         </div>
       )}
+
+      <div className="px-4 pt-2">
+        <a href="#/path" className="flex min-h-12 items-center gap-3 rounded-[18px] border border-line bg-card px-4 py-3 active:bg-card-soft">
+          <span className="eyebrow shrink-0">{t('Parcours')}</span>
+          <span className="ml-auto text-sm font-bold">{t('Prochains tricks à apprendre')}</span>
+          <Icon name="arrowRight" size={16} />
+        </a>
+      </div>
 
       {streak && (
         <div className="px-4 pt-2">
@@ -123,6 +134,8 @@ export function Home() {
           <FocusList focus={focus} byId={byId} stats={stats} onOpen={(f) => open(f.trickId, f.stance)} />
         )}
       </Section>
+
+      <PlateauSection />
 
       {sugg.length > 0 && (
         <Section title={t('Suggestions de position')}>

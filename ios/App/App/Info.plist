@@ -35,6 +35,8 @@
 	<string>Sound is recorded with your trick videos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick a video from your library to attach it to a trick.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

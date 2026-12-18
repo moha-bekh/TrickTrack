@@ -1,0 +1,13 @@
+/* Apple Watch app (TrickTrackWatch) */
+"watch.noSession.title" = "Start a session on your iPhone";
+"watch.noSession.body" = "Attempts you log here, landed or missed, are added to the session.";
+"watch.pickTrick" = "Pick a trick on your iPhone";
+"watch.missed" = "MISSED";
+"watch.landed" = "LANDED";
+"watch.missed.a11y" = "Missed";
+"watch.landed.a11y" = "Landed";
+"watch.tap.hint" = "Adds an attempt to the current trick";
+"watch.undo" = "Undo last attempt";
+"watch.session %lld %lld" = "Session · %1$lld/%2$lld landed";
+"watch.pair %lld %lld" = "This trick · %1$lld/%2$lld";
+"watch.score %@" = "Score %@";

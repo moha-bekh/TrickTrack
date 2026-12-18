@@ -14,7 +14,7 @@ export interface Tab {
 
 export const TABS: Tab[] = [
   { path: '/', label: 'Grille', symbol: 'square.grid.2x2', match: (r) => r === '/' || r.startsWith('/trick/') },
-  { path: '/session', label: 'Session', symbol: 'figure.skateboarding', match: (r) => r.startsWith('/session') },
+  { path: '/session', label: 'Session', symbol: 'figure.skateboarding', match: (r) => r.startsWith('/session') || r.startsWith('/skate') },
   { path: '/belts', label: 'Médailles', symbol: 'medal', match: (r) => r.startsWith('/belts') },
   { path: '/history', label: 'Historique', symbol: 'clock.arrow.circlepath', match: (r) => r.startsWith('/history') || r.startsWith('/s/') },
   { path: '/more', label: 'Plus', symbol: 'ellipsis.circle', match: (r) => r.startsWith('/more') || r.startsWith('/tricks') || r.startsWith('/spot') },

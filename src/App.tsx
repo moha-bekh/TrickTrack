@@ -1,14 +1,19 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { onLangChange } from './i18n';
 import { BottomNav } from './components/ui';
-import { useActiveSession } from './session';
+import { live, useActiveSession, useLiveSession } from './session';
+import { useLiveActivity } from './liveActivity';
 import { go, useRoute } from './router';
 import { Belts } from './screens/Belts';
+import { ClipCompareScreen } from './screens/ClipCompareScreen';
 import { History, SessionDetail } from './screens/History';
 import { Home } from './screens/Home';
 import { More } from './screens/More';
+import { Path } from './screens/Path';
+import { Recap } from './screens/Recap';
 import { Repertoire, TrickForm } from './screens/Repertoire';
 import { SessionScreen } from './screens/SessionScreen';
+import { SkateGame, useSkateInProgress } from './screens/SkateGame';
 import { SpotDetail, Spots } from './screens/Spots';
 import { TrickDetail } from './screens/TrickDetail';
 import { isNative } from './native';
@@ -20,7 +25,18 @@ import { STANCES, type Stance } from './types';
 export function App() {
   const [langKey, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onLangChange(bump), []);
-  return <Shell key={langKey} />;
+  return (
+    <>
+      <Shell key={langKey} />
+      {isNative && <LiveActivityBridge />}
+    </>
+  );
+}
+
+/** Activité en direct (écran verrouillé, montre) : suit la session et verse les taps en attente. Ne rend rien. */
+function LiveActivityBridge() {
+  useLiveActivity(useLiveSession(), live.recordTaps);
+  return null;
 }
 
 function Shell() {
@@ -40,6 +56,9 @@ function Shell() {
   let screen;
   if (parts[0] === 'trick' && parts[1] && STANCES.includes(parts[2] as Stance))
     screen = <TrickDetail trickId={parts[1]} stance={parts[2] as Stance} />;
+  else if (parts[0] === 'compare' && parts[1] && STANCES.includes(parts[2] as Stance))
+    screen = <ClipCompareScreen trickId={parts[1]} stance={parts[2] as Stance} />;
+  else if (parts[0] === 'skate') screen = <SkateGame />;
   else if (parts[0] === 'session') screen = <SessionScreen />;
   else if (parts[0] === 's' && parts[1]) screen = <SessionDetail id={parts[1]} justEnded={query === 'fin'} />;
   else if (parts[0] === 'history') screen = <History />;
@@ -49,10 +68,14 @@ function Shell() {
   else if (parts[0] === 'more') screen = <More />;
   else if (parts[0] === 'spots') screen = <Spots />;
   else if (parts[0] === 'spot' && parts[1]) screen = <SpotDetail key={parts[1]} id={parts[1]} />;
+  else if (parts[0] === 'path') screen = <Path />;
   else if (parts[0] === 'belts') screen = <Belts />;
+  else if (parts[0] === 'recap') screen = <Recap key={parts[1] ?? 'now'} month={parts[1]} />;
   else screen = <Home />;
 
-  const liveSessionScreen = parts[0] === 'session' && !!active;
+  const skating = useSkateInProgress();
+  // Session en cours et manche de S.K.A.T.E. : plein écran, sans barre d'onglets.
+  const liveSessionScreen = (parts[0] === 'session' && !!active) || (parts[0] === 'skate' && skating);
   useEngagementSync();
   const collapsed = useScrollCollapse(path);
   useNativeTabBar(path, !!active, !liveSessionScreen, collapsed);

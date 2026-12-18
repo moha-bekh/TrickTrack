@@ -78,6 +78,9 @@ function StartSession() {
           >
             {warmup.length ? t('Passer, session libre') : t('Démarrer une session')}
           </Button>
+          <Button big arrow className="mt-3" onClick={() => go('/skate')}>
+            {t('Game of S.K.A.T.E. entre potes')}
+          </Button>
         </div>
       </div>
     </div>

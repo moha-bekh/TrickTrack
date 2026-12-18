@@ -26,8 +26,23 @@ export const REVISION_DAYS = 21;
 /** Essais minimum sur un couple à un spot pour le classer dans « ce qui passe le mieux ici ». */
 export const SPOT_MIN_ATTEMPTS = 5;
 
+/** Nombre minimum de sessions travaillées sans progrès pour parler de plateau. */
+export const PLATEAU_SESSIONS = 3;
+
+/** Progrès (en points de score) en dessous duquel le score est jugé immobile. */
+export const PLATEAU_TOLERANCE = 0.5;
+
+/** Écart de réussite (en points de %) pour qu'un spot passe « nettement mieux » qu'ailleurs. */
+export const PLATEAU_SPOT_GAP = 15;
+
+/** Le bilan du mois précédent est mis en avant sur l'accueil pendant les N premiers jours du mois. */
+export const RECAP_HOME_DAYS = 7;
+
 /** Nombre maximum de couples « À bosser ». */
 export const MAX_FOCUS = 3;
+
+/** Nombre de tricks proposés dans « Prochains tricks à apprendre » (parcours). */
+export const PATH_NEXT_MAX = 3;
 
 /** Ordre de progression des positions pour les suggestions. */
 export const STANCE_PROGRESSION: Stance[] = ['regular', 'fakie', 'nollie', 'switch'];
@@ -73,3 +88,17 @@ export const BELT_MIN_STATUSES: Status[] = ['solid', 'acquired'];
 
 /** Nombre maximum d'éléments dans l'échauffement (épinglés compris). */
 export const WARMUP_MAX = 10;
+
+/* ── Game of S.K.A.T.E. ─────────────────────────────────────────────── */
+export const SKATE_MIN_PLAYERS = 2;
+export const SKATE_MAX_PLAYERS = 4;
+/** Statuts proposés par défaut : les tricks que le rider sait vraiment faire. */
+export const SKATE_DEFAULT_STATUSES: Status[] = ['solid', 'acquired'];
+
+/* ── Comparaison de clips ───────────────────────────────────────────── */
+/** Vitesses de lecture proposées (playbackRate). */
+export const COMPARE_SPEEDS = [1, 0.5, 0.25] as const;
+/** Durée d'une image pour le pas à pas (vidéos du téléphone : 30 i/s). */
+export const FRAME_STEP = 1 / 30;
+/** Écart (s) au-delà duquel la seconde vidéo est recalée sur la première pendant la lecture. */
+export const RESYNC_TOLERANCE = 0.1;

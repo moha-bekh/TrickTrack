@@ -37,6 +37,11 @@ export function Belts() {
           <Medal key={p.belt} belt={p.belt} locked={!p.unlocked} size={40} />
         ))}
       </div>
+      <div className="px-4 pb-3">
+        <Button arrow className="w-full" onClick={() => go('/path')}>
+          {t('Voir le parcours')}
+        </Button>
+      </div>
       <div className="grid gap-3 px-4 pb-3">
         {progress.map((p) => (
           <MedalCard key={p.belt} p={p} byId={byId} blackAt={black.at} />
