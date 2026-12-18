@@ -16,6 +16,7 @@ npm run preview -- --host   # servir le build sur le réseau local
 - `src/stats.ts` : dérivations pures (score, statut, vue de couple, bilan de session, médailles, échauffement).
 - `src/session.ts` : la session en direct (cycle de vie, échauffement, « bosser ce couple ») et sa vue.
 - `src/focus.ts` : les règles « À bosser ».
+- `src/spotPhotos.ts` : photos de spots (réduites sur le téléphone, table `spotPhotos`) et partage d'un spot (photos, note, lien Plans) via la feuille de partage ; écran dans `components/SpotPhotos.tsx`.
 - `src/plateau.ts` : les plateaux (« Tu stagnes sur ») et leurs pistes (trick plus simple, meilleur spot, filmer).
 - `src/skateGame.ts` : Game of S.K.A.T.E. hors ligne (2 à 4 joueurs, un téléphone) ; partie en mémoire, aucune tentative créée. Écran `#/skate`.
 - `src/recap.ts` : bilan du mois (pur, testé) ; `src/recapImage.ts` dessine l'image 1080×1350 ; `src/shareImage.ts` la partage (feuille iOS / Web Share / téléchargement). Écran `#/recap[/AAAA-MM]`.

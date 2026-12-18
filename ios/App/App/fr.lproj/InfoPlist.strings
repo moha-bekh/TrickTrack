@@ -1,4 +1,4 @@
 /* Demandes d'autorisation (français) */
-"NSCameraUsageDescription" = "TrickTrack filme tes tricks pour que tu puisses les revoir sur la fiche du trick.";
+"NSCameraUsageDescription" = "TrickTrack filme tes tricks pour que tu puisses les revoir, et photographie tes spots.";
 "NSMicrophoneUsageDescription" = "Le son est enregistré avec les vidéos de tes tricks.";
-"NSPhotoLibraryUsageDescription" = "Choisis une vidéo de ta galerie pour l’attacher à un trick.";
+"NSPhotoLibraryUsageDescription" = "Choisis une vidéo pour un trick ou des photos pour un spot.";

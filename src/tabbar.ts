@@ -1,5 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isNative } from './native';
 import { t } from './i18n';
 import { go } from './router';
@@ -61,3 +61,27 @@ export function useNativeTabBar(route: string, live: boolean, visible: boolean, 
     void GlassTabBar.update({ active: TABS.findIndex((tab) => tab.match(route)), live, visible, collapsed });
   }, [route, live, visible, collapsed]);
 }
+
+/* Écrans plein écran ouverts par-dessus la page (visionneuse photo…) : la barre native, dessinée
+   au-dessus de la WebView, doit alors se cacher. */
+let overlays = 0;
+const overlayListeners = new Set<() => void>();
+const setOverlays = (n: number) => {
+  overlays = n;
+  overlayListeners.forEach((fn) => fn());
+};
+
+/** À appeler dans un calque plein écran : cache la barre d'onglets tant qu'il est affiché. */
+export function useHideTabBar() {
+  useEffect(() => {
+    setOverlays(overlays + 1);
+    return () => setOverlays(overlays - 1);
+  }, []);
+}
+
+/** Vrai quand un calque plein écran est ouvert. */
+export const useTabBarOverlay = () =>
+  useSyncExternalStore(
+    (fn) => (overlayListeners.add(fn), () => void overlayListeners.delete(fn)),
+    () => overlays > 0,
+  );

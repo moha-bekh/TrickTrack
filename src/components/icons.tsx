@@ -11,6 +11,8 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   pin: 'M12 17v5M8 3h8l-1.5 6 3.5 3.5v1.5H6v-1.5L9.5 9z',
   play: 'M7 5.5v13l11-6.5z',
+  share: 'M12 15V3M7.5 7.5 12 3l4.5 4.5M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2',
+  camera: 'M4 8a1 1 0 0 1 1-1h3l1.5-2h5L16 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7',
 } as const;
 
 export type IconName = keyof typeof PATHS | 'record';

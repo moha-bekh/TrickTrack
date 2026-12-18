@@ -18,7 +18,7 @@ import { SpotDetail, Spots } from './screens/Spots';
 import { TrickDetail } from './screens/TrickDetail';
 import { isNative } from './native';
 import { useEngagementSync } from './engage';
-import { useNativeTabBar, useScrollCollapse } from './tabbar';
+import { useNativeTabBar, useScrollCollapse, useTabBarOverlay } from './tabbar';
 import { STANCES, type Stance } from './types';
 
 /** Changer de langue remonte toute l'app : chaque texte est relu avec la nouvelle langue. */
@@ -78,7 +78,8 @@ function Shell() {
   const liveSessionScreen = (parts[0] === 'session' && !!active) || (parts[0] === 'skate' && skating);
   useEngagementSync();
   const collapsed = useScrollCollapse(path);
-  useNativeTabBar(path, !!active, !liveSessionScreen, collapsed);
+  const overlay = useTabBarOverlay();
+  useNativeTabBar(path, !!active, !liveSessionScreen && !overlay, collapsed);
   return (
     <div className="mx-auto min-h-dvh max-w-xl">
       <main className={liveSessionScreen ? '' : 'pb-[calc(env(safe-area-inset-bottom)+100px)]'}>{screen}</main>

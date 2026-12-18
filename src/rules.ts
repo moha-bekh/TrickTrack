@@ -102,3 +102,11 @@ export const COMPARE_SPEEDS = [1, 0.5, 0.25] as const;
 export const FRAME_STEP = 1 / 30;
 /** Écart (s) au-delà duquel la seconde vidéo est recalée sur la première pendant la lecture. */
 export const RESYNC_TOLERANCE = 0.1;
+
+/* ── Photos de spots ────────────────────────────────────────────────── */
+/** Plus grand côté d'une photo de spot après réduction (px). */
+export const SPOT_PHOTO_MAX_SIDE = 1600;
+/** Qualité JPEG des photos de spots (0–1). */
+export const SPOT_PHOTO_QUALITY = 0.82;
+/** Nombre maximal de photos envoyées d'un coup quand on partage un spot. */
+export const SPOT_SHARE_MAX_PHOTOS = 6;

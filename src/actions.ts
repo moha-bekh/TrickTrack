@@ -71,13 +71,23 @@ export function createActions(db: TrickDB, live: LiveSession) {
 
     /** Supprime un spot ; ses sessions restent, sans spot. */
     async deleteSpot(id: string) {
-      await db.transaction('rw', db.spots, db.sessions, async () => {
+      await db.transaction('rw', db.spots, db.sessions, db.spotPhotos, async () => {
         await db.sessions.where('spotId').equals(id).modify((s) => {
           delete s.spotId;
         });
+        await db.spotPhotos.where('spotId').equals(id).delete();
         await db.spots.delete(id);
       });
     },
+
+    /** Ajoute des photos déjà réduites (voir resizePhoto). Renvoie le nombre ajouté. */
+    async addSpotPhotos(spotId: string, photos: { blob: Blob; width: number; height: number }[]): Promise<number> {
+      const now = Date.now();
+      await db.spotPhotos.bulkAdd(photos.map((p, i) => ({ id: newId(), spotId, ...p, createdAt: now + i })));
+      return photos.length;
+    },
+
+    deleteSpotPhoto: (id: string) => db.spotPhotos.delete(id),
 
     exportBackup: (): Promise<Backup> => exportData(db),
 

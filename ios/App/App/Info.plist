@@ -30,11 +30,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>TrickTrack records your tricks so you can watch them back on the trick’s page.</string>
+	<string>TrickTrack films your tricks so you can watch them back, and photographs your spots.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sound is recorded with your trick videos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Pick a video from your library to attach it to a trick.</string>
+	<string>Pick a video for a trick or photos for a spot.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

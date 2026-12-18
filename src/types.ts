@@ -38,6 +38,16 @@ export interface Spot {
   createdAt: number;
 }
 
+/** Photo d'un spot, réduite sur le téléphone avant d'être stockée (JPEG). Jamais envoyée sans partage. */
+export interface SpotPhoto {
+  id: string;
+  spotId: string;
+  blob: Blob;
+  width: number;
+  height: number;
+  createdAt: number;
+}
+
 export interface Attempt {
   id: string;
   sessionId: string;

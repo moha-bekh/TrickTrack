@@ -15,6 +15,7 @@ Le vocabulaire du domaine, tel qu'il est employé dans le code et les revues d'a
 - **Médaille** : palier de progression (Fer → Bronze → Argent → Or → Platine → Diamant → Légende). En interne, l'ancien nom `belt` (`blanche`… `noire`) est conservé. La Légende se valide à la main.
 - **Bilan de session** (`sessionReport`) : totaux, progression de chaque couple (score avant, après, écart, statut) et médailles débloquées par la session.
 - **Vue de couple** (`pairView`) : tout ce qu'un écran affiche pour un couple (score, statut, fenêtre, dernier essai, courbe).
+- **Photo de spot** (`SpotPhoto`) : image d'un spot réduite à `SPOT_PHOTO_MAX_SIDE` px avant stockage local. Supprimée avec le spot, absente des sauvegardes (comme les vidéos). Ne quitte le téléphone que par « Partager le spot ».
 - **Plateau** : couple encore en rodage dont le score n'a pas progressé (plus de `PLATEAU_TOLERANCE`) sur ses `PLATEAU_SESSIONS` dernières sessions travaillées. Calculé dans `plateau.ts`, avec des pistes : trick plus simple, meilleur spot, filmer.
 - **Parcours** : chemin de progression. Un trick est *débloqué* quand ses prérequis (table `PREREQUISITES` de `path.ts`) sont au moins au statut exigé dans leur position principale, et *fait* quand sa propre position principale est au moins solide. Rien n'est stocké.
 - **Bilan du mois** (`monthRecap`) : résumé dérivé d'un mois civil (sessions, essais, réussite, couples gagnés = passés à solide/acquis pendant le mois, médailles débloquées, série en fin de mois, meilleur spot). Rien n'est stocké ; partageable en image.

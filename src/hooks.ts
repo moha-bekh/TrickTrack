@@ -5,7 +5,7 @@ import { db, META_KEYS, type BlackBelt } from './db';
 import { spotStats, spotSummaries } from './spots';
 import { plateaus, type Plateau } from './plateau';
 import { allStats, beltProgress, indexAttempts, pairKey, pairView, sessionReport } from './stats';
-import type { Spot, Stance, Trick } from './types';
+import type { Spot, SpotPhoto, Stance, Trick } from './types';
 
 export const useTricks = () => useLiveQuery(() => db.tricks.toArray(), []);
 export const useAttempts = () => useLiveQuery(() => db.attempts.toArray(), []);
@@ -62,6 +62,16 @@ export const useClips = (trickId: string, stance: Stance) =>
 export const useClipCount = () => useLiveQuery(() => db.clips.count(), []);
 
 export const useSpots = () => useLiveQuery(() => db.spots.toArray(), []);
+/** Photos d'un spot, la plus récente d'abord. */
+export const useSpotPhotos = (spotId: string) =>
+  useLiveQuery(async () => (await db.spotPhotos.where('spotId').equals(spotId).sortBy('createdAt')).reverse(), [spotId]);
+/** Photo de couverture de chaque spot (la plus récente). */
+export const useSpotCovers = () =>
+  useLiveQuery(async () => {
+    const covers = new Map<string, SpotPhoto>();
+    await db.spotPhotos.orderBy('createdAt').each((p) => void covers.set(p.spotId, p));
+    return covers;
+  }, []);
 
 /** Spots du plus récemment pratiqué au plus ancien, avec leur nombre de sessions. */
 export function useSpotSummaries() {

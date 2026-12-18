@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { actions } from '../actions';
 import { Icon } from '../components/icons';
+import { SpotPhotos, usePhotoUrl } from '../components/SpotPhotos';
 import { Button, Empty, Section, TopBar, cx, daysAgo } from '../components/ui';
-import { trickMap, useSpotStats, useSpotSummaries, useSpots, useTricks } from '../hooks';
+import { trickMap, useSpotCovers, useSpotStats, useSpotSummaries, useSpots, useTricks } from '../hooks';
 import { t, tn } from '../i18n';
 import { go } from '../router';
 import { live, useActiveSession } from '../session';
 import { SPOT_MIN_ATTEMPTS } from '../rules';
 import { mapsUrl } from '../spots';
-import { SPOT_KINDS, SPOT_KIND_LABEL, STANCE_SHORT, type SpotKind } from '../types';
+import { SPOT_KINDS, SPOT_KIND_LABEL, STANCE_SHORT, type SpotKind, type SpotPhoto } from '../types';
 
 /** Mes spots : la liste, du plus récemment pratiqué au plus ancien. */
 export function Spots() {
   const spots = useSpotSummaries();
+  const covers = useSpotCovers();
   const [name, setName] = useState('');
   if (!spots) return null;
 
@@ -54,6 +56,7 @@ export function Spots() {
           {spots.map(({ spot, sessions, lastVisit }) => (
             <li key={spot.id}>
               <a href={`#/spot/${spot.id}`} className="flex items-center gap-3 rounded-[18px] border border-line bg-card px-4 py-3 active:bg-card-soft">
+                {covers?.get(spot.id) && <Cover photo={covers.get(spot.id)!} />}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-lg font-bold">{spot.name}</div>
                   <div className="eyebrow">
@@ -68,6 +71,11 @@ export function Spots() {
       )}
     </div>
   );
+}
+
+function Cover({ photo }: { photo: SpotPhoto }) {
+  const url = usePhotoUrl(photo);
+  return <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] bg-card-soft">{url && <img src={url} alt="" className="h-full w-full object-cover" />}</div>;
 }
 
 /** Fiche d'un spot : stats déduites des sessions, ce qui passe le mieux ici, infos modifiables. */
@@ -123,6 +131,8 @@ export function SpotDetail({ id }: { id: string }) {
           <Icon name="arrowRight" size={18} />
         </a>
       </div>
+
+      <SpotPhotos spot={spot} />
 
       <Section title={t('Ce qui passe le mieux ici')}>
         {stats.pairs.length === 0 ? (

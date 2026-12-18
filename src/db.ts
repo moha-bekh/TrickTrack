@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { SEED_TRICKS, beltUpgrade } from './seed';
 import { migrateLegacySpots } from './spots';
-import type { Attempt, Clip, Focus, Meta, Session, Spot, Trick } from './types';
+import type { Attempt, Clip, Focus, Meta, Session, Spot, SpotPhoto, Trick } from './types';
 
 export const SCHEMA_V1 = {
   tricks: 'id, category, level',
@@ -19,6 +19,7 @@ export class TrickDB extends Dexie {
   focus!: Dexie.Table<Focus, [string, string]>;
   meta!: EntityTable<Meta, 'key'>;
   spots!: EntityTable<Spot, 'id'>;
+  spotPhotos!: EntityTable<SpotPhoto, 'id'>;
 
   constructor(name = 'tricktrack') {
     super(name);
@@ -41,6 +42,8 @@ export class TrickDB extends Dexie {
         if (spots.length) await tx.table<Spot, string>('spots').bulkAdd(spots);
         await sessions.bulkPut(updated);
       });
+    // v4 : photos de spots (nouvelle table, rien à convertir).
+    this.version(4).stores({ spotPhotos: 'id, spotId, createdAt' });
     // Données de départ, uniquement à la création de la base (déjà au format v2).
     this.on('populate', (tx) => {
       tx.table('tricks').bulkAdd(SEED_TRICKS);
