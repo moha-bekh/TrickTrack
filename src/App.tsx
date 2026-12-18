@@ -1,0 +1,65 @@
+import { useEffect, useReducer, useRef } from 'react';
+import { onLangChange } from './i18n';
+import { BottomNav } from './components/ui';
+import { useActiveSession } from './session';
+import { go, useRoute } from './router';
+import { Belts } from './screens/Belts';
+import { History, SessionDetail } from './screens/History';
+import { Home } from './screens/Home';
+import { More } from './screens/More';
+import { Repertoire, TrickForm } from './screens/Repertoire';
+import { SessionScreen } from './screens/SessionScreen';
+import { SpotDetail, Spots } from './screens/Spots';
+import { TrickDetail } from './screens/TrickDetail';
+import { isNative } from './native';
+import { useEngagementSync } from './engage';
+import { useNativeTabBar, useScrollCollapse } from './tabbar';
+import { STANCES, type Stance } from './types';
+
+/** Changer de langue remonte toute l'app : chaque texte est relu avec la nouvelle langue. */
+export function App() {
+  const [langKey, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => onLangChange(bump), []);
+  return <Shell key={langKey} />;
+}
+
+function Shell() {
+  const route = useRoute();
+  const active = useActiveSession();
+  const resumed = useRef(false);
+
+  // Une session en cours reprend à l'ouverture de l'app.
+  useEffect(() => {
+    if (active === undefined || resumed.current) return;
+    resumed.current = true;
+    if (active && route === '/') go('/session');
+  }, [active, route]);
+
+  const [path, query] = route.split('?');
+  const parts = path.split('/').filter(Boolean);
+  let screen;
+  if (parts[0] === 'trick' && parts[1] && STANCES.includes(parts[2] as Stance))
+    screen = <TrickDetail trickId={parts[1]} stance={parts[2] as Stance} />;
+  else if (parts[0] === 'session') screen = <SessionScreen />;
+  else if (parts[0] === 's' && parts[1]) screen = <SessionDetail id={parts[1]} justEnded={query === 'fin'} />;
+  else if (parts[0] === 'history') screen = <History />;
+  else if (parts[0] === 'tricks' && parts[1] === 'new') screen = <TrickForm />;
+  else if (parts[0] === 'tricks' && parts[1]) screen = <TrickForm id={parts[1]} />;
+  else if (parts[0] === 'tricks') screen = <Repertoire />;
+  else if (parts[0] === 'more') screen = <More />;
+  else if (parts[0] === 'spots') screen = <Spots />;
+  else if (parts[0] === 'spot' && parts[1]) screen = <SpotDetail key={parts[1]} id={parts[1]} />;
+  else if (parts[0] === 'belts') screen = <Belts />;
+  else screen = <Home />;
+
+  const liveSessionScreen = parts[0] === 'session' && !!active;
+  useEngagementSync();
+  const collapsed = useScrollCollapse(path);
+  useNativeTabBar(path, !!active, !liveSessionScreen, collapsed);
+  return (
+    <div className="mx-auto min-h-dvh max-w-xl">
+      <main className={liveSessionScreen ? '' : 'pb-[calc(env(safe-area-inset-bottom)+100px)]'}>{screen}</main>
+      {!liveSessionScreen && !isNative && <BottomNav route={path} live={!!active} collapsed={collapsed} />}
+    </div>
+  );
+}

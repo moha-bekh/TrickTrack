@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-18T21:06:39.945Z",
+        "reason": "Inter is pinned by the bitwise Violet Ink DA that TrickTrack follows (app + privacy page)"
+      }
+    ]
+  }
+}

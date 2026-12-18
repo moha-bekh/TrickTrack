@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#a994ff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>TrickTrack</title>
+    <script>
+      // Filet de sécurité : si l'app plante au démarrage, afficher l'erreur plutôt qu'un écran vide.
+      (function () {
+        function show(msg) {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount) return;
+          root.innerHTML = '<pre style="white-space:pre-wrap;padding:72px 20px;font:14px ui-monospace,monospace;color:#0b0a10">TrickTrack n\u2019a pas pu d\u00e9marrer.\n\n' + String(msg).replace(/</g, '&lt;') + '</pre>';
+        }
+        window.addEventListener('error', function (e) { show((e.error && e.error.stack) || e.message); });
+        window.addEventListener('unhandledrejection', function (e) { show((e.reason && e.reason.stack) || e.reason); });
+      })();
+    </script>
+  </head>
+  <body class="bg-page text-ink">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+/* Permission prompts (English) */
+"NSCameraUsageDescription" = "TrickTrack records your tricks so you can watch them back on the trick’s page.";
+"NSMicrophoneUsageDescription" = "Sound is recorded with your trick videos.";
+"NSPhotoLibraryUsageDescription" = "Pick a video from your library to attach it to a trick.";

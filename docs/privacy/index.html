@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrickTrack · Confidentialité / Privacy</title>
+<meta name="description" content="TrickTrack ne collecte aucune donnée. TrickTrack does not collect any data.">
+<meta name="theme-color" content="#a994ff">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(assets/inter-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 800; font-display: swap; src: url(assets/inter-latin-800-normal.woff2) format("woff2"); }
+  :root {
+    --page: #a994ff; --card: #c8bbff; --card-soft: #d6cbff; --ink: #0b0a10; --ink-soft: #2a2340; --line: #8a72ec;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 500 1.0625rem/1.6 Inter, system-ui, -apple-system, sans-serif;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom));
+  }
+  ::selection { background: var(--ink); color: #fff; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+  main { max-width: 40rem; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+  header img { width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--ink); }
+  .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; margin-right: auto; }
+  .lang { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  .lang a {
+    min-height: 40px; min-width: 52px; display: grid; place-items: center; padding: 0 12px;
+    border-radius: 10px; border: 1px solid transparent; color: var(--ink-soft); font-weight: 800; text-decoration: none;
+  }
+  .lang a[aria-current="true"] { border-color: var(--ink); background: var(--card-soft); color: var(--ink); }
+  article + article { margin-top: 56px; padding-top: 40px; border-top: 2px solid var(--ink); }
+  h1 { font-weight: 800; font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.05; letter-spacing: -0.035em; margin: 0 0 12px; text-wrap: balance; }
+  .updated { color: var(--ink-soft); margin: 0 0 28px; }
+  .promise {
+    margin: 0 0 32px; padding: 20px 22px; background: var(--ink); color: #fff;
+    border-radius: 18px; font-weight: 800; font-size: 1.25rem; line-height: 1.35; letter-spacing: -0.01em; text-wrap: balance;
+  }
+  ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+  li { padding: 16px 20px; text-wrap: pretty; }
+  li + li { border-top: 1px solid var(--line); }
+  li strong { display: block; font-weight: 800; margin-bottom: 2px; }
+  p { text-wrap: pretty; }
+  .contact { margin-top: 24px; color: var(--ink-soft); }
+  a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  footer { max-width: 40rem; margin: 56px auto 0; color: var(--ink-soft); font-size: 0.9375rem; }
+  /* Avec JavaScript, une seule langue à la fois ; sans, les deux restent lisibles. */
+  .js article[hidden] { display: none; }
+  .js article + article { margin-top: 0; padding-top: 0; border-top: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="assets/icon.svg" alt="" width="48" height="48">
+    <span class="brand">TrickTrack</span>
+    <nav class="lang" aria-label="Langue / Language">
+      <a href="#fr" hreflang="fr" lang="fr" data-lang="fr">FR</a>
+      <a href="#en" hreflang="en" lang="en" data-lang="en">EN</a>
+    </nav>
+  </header>
+
+  <article id="fr" lang="fr">
+    <h1>Confidentialité</h1>
+    <p class="updated">Dernière mise à jour : 18 décembre 2026</p>
+    <p class="promise">TrickTrack ne collecte aucune donnée personnelle. Rien ne quitte ton téléphone.</p>
+    <ul>
+      <li><strong>Pas de compte, pas de serveur</strong>Tes tricks, sessions, essais, notes et vidéos sont enregistrés uniquement sur ton téléphone. Ils ne sont envoyés nulle part.</li>
+      <li><strong>Pas de pub, pas de mesure d’audience, pas de pisteur</strong>L’app n’intègre aucun service tiers d’analyse ou de publicité.</li>
+      <li><strong>Caméra, micro et photos</strong>Utilisés seulement quand tu filmes ou choisis un clip pour un trick. Les vidéos restent dans l’app, sur ton téléphone.</li>
+      <li><strong>Sauvegarde</strong>L’export crée un fichier que tu partages toi-même (Fichiers, AirDrop…). C’est toi qui décides où il va.</li>
+      <li><strong>Suppression</strong>Supprimer l’app efface toutes ses données. Tu peux aussi supprimer sessions, essais et clips depuis l’app.</li>
+    </ul>
+    <p class="contact">Une question ? Ouvre une issue sur le <a href="https://github.com/moha-bekh/TrickTrack/issues">dépôt GitHub du projet</a>. Le code est open source : tu peux vérifier tout ce qui est écrit ici.</p>
+  </article>
+
+  <article id="en" lang="en">
+    <h1>Privacy</h1>
+    <p class="updated">Last updated: December 18, 2026</p>
+    <p class="promise">TrickTrack does not collect any personal data. Nothing leaves your phone.</p>
+    <ul>
+      <li><strong>No account, no server</strong>Your tricks, sessions, attempts, notes and videos are stored only on your phone. They are never sent anywhere.</li>
+      <li><strong>No ads, no analytics, no trackers</strong>The app includes no third-party analytics or advertising services.</li>
+      <li><strong>Camera, microphone and photos</strong>Used only when you record or pick a clip for a trick. Videos stay inside the app, on your phone.</li>
+      <li><strong>Backups</strong>Exporting creates a file that you share yourself (Files, AirDrop…). You decide where it goes.</li>
+      <li><strong>Deletion</strong>Deleting the app erases all its data. You can also delete sessions, attempts and clips from within the app.</li>
+    </ul>
+    <p class="contact">Questions? Open an issue on the <a href="https://github.com/moha-bekh/TrickTrack/issues">project’s GitHub repository</a>. The code is open source, so you can check everything written here.</p>
+  </article>
+</main>
+<footer>© 2026 Mohamed Bekheira · TrickTrack, open source sous licence MIT / open source under the MIT license.</footer>
+<script>
+  (function () {
+    var root = document.documentElement;
+    root.classList.add('js');
+    var pick = function (lang) {
+      ['fr', 'en'].forEach(function (l) {
+        document.getElementById(l).hidden = l !== lang;
+        document.querySelector('[data-lang="' + l + '"]').setAttribute('aria-current', String(l === lang));
+      });
+      root.lang = lang;
+    };
+    var fromHash = location.hash.slice(1);
+    var nav = (navigator.language || 'en').toLowerCase().indexOf('fr') === 0 ? 'fr' : 'en';
+    pick(fromHash === 'fr' || fromHash === 'en' ? fromHash : nav);
+    document.querySelectorAll('.lang a').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var l = a.getAttribute('data-lang');
+        history.replaceState(null, '', '#' + l);
+        pick(l);
+      });
+    });
+  })();
+</script>
+</body>
+</html>
