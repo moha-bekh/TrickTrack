@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { actions } from '../actions';
 import { canPin, isPinned } from '../focus';
@@ -11,7 +11,10 @@ import { CLIP_WARNING_BYTES, MAX_FOCUS, SOLID_THRESHOLD } from '../rules';
 import { locale, t, tn } from '../i18n';
 import { go } from '../router';
 import { formatScore } from '../stats';
+import { MOTIONS } from '../trickMotion';
 import { BELT_LABEL, CATEGORY_LABEL, STANCES, STANCE_LABEL, type Clip, type Stance } from '../types';
+
+const TrickMotion = lazy(() => import('../components/TrickMotion'));
 
 export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stance }) {
   const tricks = useTricks();
@@ -96,6 +99,12 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
             {!pinnable && <p className="mt-2 text-sm text-ink-soft">{t('« À bosser » est plein ({n} max).', { n: MAX_FOCUS })}</p>}
             {msg && <p className="mt-2 text-sm text-progress">{msg}</p>}
           </div>
+
+          {MOTIONS[trickId] && (
+            <Suspense fallback={<div className="mx-4 mt-6 aspect-[4/3] rounded-[18px] border border-line bg-card" />}>
+              <TrickMotion motion={MOTIONS[trickId]} stance={stance} name={trick.name} />
+            </Suspense>
+          )}
 
           <TrickPlateau trickId={trickId} stance={stance} />
           <Section title={t('Réussite par session')}>

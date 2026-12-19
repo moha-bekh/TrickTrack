@@ -445,4 +445,9 @@ export const EN: Record<string, string> = {
   'Ajoute l’adresse pour un itinéraire précis': 'Add the address for exact directions',
   'Adresse (rue, ville)': 'Address (street, city)',
   Adresse: 'Address',
+  // Animation des tricks
+  'Le mouvement': 'The motion',
+  'Animation de la planche : {name}': 'Board animation: {name}',
+  Lecture: 'Play',
+  'Fais glisser pour tourner autour de la planche. Le rond marque le nose.': 'Drag to turn around the board. The dot marks the nose.',
 };
