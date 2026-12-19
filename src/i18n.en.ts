@@ -450,5 +450,10 @@ export const EN: Record<string, string> = {
   'Animation de la planche : {name}': 'Board animation: {name}',
   Lecture: 'Play',
   'Fais glisser pour tourner autour de la planche. Le rond marque le nose.': 'Drag to turn around the board. The dot marks the nose.',
-  'Style 3D': '3D style',
+  // Certification
+  'certifié en vidéo': 'video-certified',
+  Certifié: 'Certified',
+  Filmé: 'Filmed',
+  'Filmé avec l’app': 'Filmed in the app',
+  'Filme avec l’app pour certifier ce trick. Une vidéo de la galerie reste un simple clip.': 'Film it in the app to certify this trick. A video from your library stays a plain clip.',
 };

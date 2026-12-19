@@ -1,7 +1,7 @@
 /**
  * Animation 3D d'un trick : la planche seule, en boucle, avec ralenti et vue orientable au doigt.
  * Chargé à la demande (three.js ne pèse que sur la fiche d'un trick animé).
- * Les directions artistiques sont dans motionStyles.ts (phase de test : un sélecteur permet de comparer).
+ * La scène (planche, sol, lumière) est dans motionStyles.ts.
  */
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -10,25 +10,18 @@ import { COMPARE_SPEEDS } from '../rules';
 import { MOTION_CYCLE, MOTION_ROLL, boardPose, type Motion } from '../trickMotion';
 import type { Stance } from '../types';
 import { Icon } from './icons';
-import { DEFAULT_STYLE, MOTION_STYLES, buildMotionScene, type MotionStyleId } from './motionStyles';
-import { Section, Segmented, cx } from './ui';
+import { buildMotionScene } from './motionStyles';
+import { Section, Segmented } from './ui';
 
 type Speed = (typeof COMPARE_SPEEDS)[number];
 const speedLabel = (s: Speed) => (s === 1 ? '1×' : `${String(s).replace('.', ',')}×`);
 
-/** Retard entre deux silhouettes du style Plan, en fraction de cycle. */
-const GHOST_LAG = 0.022;
-/** Avance de la planche par rapport au sol, par cycle (2 joints de 1,1). */
-const GROUND_PER_CYCLE = 2.2;
-
-export default function TrickMotion({ trickId, motion, stance, name }: { trickId: string; motion: Motion; stance: Stance; name: string }) {
+export default function TrickMotion({ motion, stance, name }: { motion: Motion; stance: Stance; name: string }) {
   const host = useRef<HTMLDivElement>(null);
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [playing, setPlaying] = useState(!reduced);
   const [speed, setSpeed] = useState<Speed>(0.5);
-  const [style, setStyle] = useState<MotionStyleId>(DEFAULT_STYLE[trickId] ?? 'violet');
-  const [frame, setFrame] = useState('');
-  const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, styleKey: '' });
+  const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, ready: false });
   state.current.playing = playing;
   state.current.speed = speed;
 
@@ -42,17 +35,13 @@ export default function TrickMotion({ trickId, motion, stance, name }: { trickId
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     const scene = new THREE.Scene();
-    const look = buildMotionScene(style, scene);
-    if (look.background !== null) scene.background = new THREE.Color(look.background);
-    renderer.shadowMap.enabled = look.shadows;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    setFrame(look.frame);
+    const look = buildMotionScene(scene);
     const camera = new THREE.PerspectiveCamera(look.camera.fov, 1, 0.1, 50);
-    // Chaque style a son angle de vue : on le reprend quand le style change.
-    if (state.current.styleKey !== style) {
+    // Angle de vue de départ ; ensuite on garde celui choisi au doigt (changement de position).
+    if (!state.current.ready) {
       state.current.yaw = look.camera.yaw;
       state.current.pitch = look.camera.pitch;
-      state.current.styleKey = style;
+      state.current.ready = true;
     }
 
     const resize = () => {
@@ -100,14 +89,6 @@ export default function TrickMotion({ trickId, motion, stance, name }: { trickId
       if (s.playing) s.u = (s.u + (dt * s.speed) / MOTION_CYCLE) % 1;
 
       const p = place(look.board, s.u);
-      const dir = Math.sign(p.travel) || 1;
-      look.ghosts.forEach((g, i) => {
-        const gu = s.u - (i + 1) * GHOST_LAG;
-        place(g, gu);
-        // La planche avance sur le sol : chaque silhouette plus ancienne est restée en arrière.
-        g.position.x = -dir * (i + 1) * GHOST_LAG * GROUND_PER_CYCLE;
-        g.visible = gu > 0.27 && gu < 0.72; // seulement pendant le saut
-      });
       look.update(p.travel, p.lift, MOTION_ROLL);
 
       const { r, lookY } = look.camera;
@@ -125,7 +106,7 @@ export default function TrickMotion({ trickId, motion, stance, name }: { trickId
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       scene.traverse((o) => {
-        if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+        if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
           for (const m of [o.material].flat()) {
             (m as THREE.MeshBasicMaterial).map?.dispose();
@@ -136,11 +117,11 @@ export default function TrickMotion({ trickId, motion, stance, name }: { trickId
       renderer.dispose();
       c.remove();
     };
-  }, [motion, stance, style]);
+  }, [motion, stance]);
 
   return (
     <Section title={t('Le mouvement')}>
-      <div className={cx('overflow-hidden rounded-[18px]', frame)}>
+      <div className="overflow-hidden rounded-[18px] border border-line bg-card">
         <div ref={host} role="img" aria-label={t('Animation de la planche : {name}', { name })} className="aspect-[4/3] w-full cursor-grab active:cursor-grabbing" />
       </div>
       <div className="mt-2 flex items-center gap-2">
@@ -166,21 +147,6 @@ export default function TrickMotion({ trickId, motion, stance, name }: { trickId
           options={COMPARE_SPEEDS.map((s) => ({ value: String(s), label: speedLabel(s) }))}
           onChange={(v) => setSpeed(Number(v) as Speed)}
         />
-      </div>
-      {/* Phase de test : choix de la direction artistique. À retirer une fois le style choisi. */}
-      <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('Style 3D')}>
-        {MOTION_STYLES.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="radio"
-            aria-checked={style === s.id}
-            onClick={() => setStyle(s.id)}
-            className={cx('min-h-9 rounded-full px-3 text-sm font-bold', style === s.id ? 'bg-ink text-white' : 'border border-line bg-card text-ink')}
-          >
-            {s.label}
-          </button>
-        ))}
       </div>
       <p className="mt-2 text-sm text-ink-soft">{t('Fais glisser pour tourner autour de la planche. Le rond marque le nose.')}</p>
     </Section>

@@ -2,6 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db, META_KEYS, type BlackBelt } from './db';
+import { certifiedPairs } from './certify';
 import { spotStats, spotSummaries } from './spots';
 import { plateaus, type Plateau } from './plateau';
 import { allStats, beltProgress, indexAttempts, pairKey, pairView, sessionReport } from './stats';
@@ -60,6 +61,8 @@ export const useClips = (trickId: string, stance: Stance) =>
   useLiveQuery(() => db.clips.where('[trickId+stance]').equals([trickId, stance]).reverse().sortBy('createdAt'), [trickId, stance]);
 
 export const useClipCount = () => useLiveQuery(() => db.clips.count(), []);
+/** Couples certifiés (un clip filmé avec l'app). */
+export const useCertified = () => useLiveQuery(async () => certifiedPairs(await db.clips.toArray()), []);
 
 export const useSpots = () => useLiveQuery(() => db.spots.toArray(), []);
 /** Photos d'un spot, la plus récente d'abord. */

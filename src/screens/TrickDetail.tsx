@@ -5,12 +5,13 @@ import { canPin, isPinned } from '../focus';
 import { live, useActiveSession } from '../session';
 import { Icon } from '../components/icons';
 import { TrickPlateau } from '../components/PlateauCard';
-import { Button, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
-import { useClips, useFocus, usePairView, useTricks } from '../hooks';
+import { Button, CertifiedBadge, CertifiedSeal, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
+import { certifies } from '../certify';
+import { useCertified, useClips, useFocus, usePairView, useTricks } from '../hooks';
 import { CLIP_WARNING_BYTES, MAX_FOCUS, SOLID_THRESHOLD } from '../rules';
 import { locale, t, tn } from '../i18n';
 import { go } from '../router';
-import { formatScore } from '../stats';
+import { formatScore, pairKey } from '../stats';
 import { MOTIONS } from '../trickMotion';
 import { BELT_LABEL, CATEGORY_LABEL, STANCES, STANCE_LABEL, type Clip, type Stance } from '../types';
 
@@ -23,6 +24,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
   const [msg, setMsg] = useState<string | null>(null);
 
   const view = usePairView(trickId, stance);
+  const certified = useCertified();
   if (!tricks || !view || !focus) return null;
   const trick = tricks.find((t) => t.id === trickId);
   if (!trick) return <TopBar title={t('Trick introuvable')} backTo="/" />;
@@ -72,7 +74,10 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
                   {formatScore(score)}<span className="text-3xl text-ink-soft">/10</span>
                 </div>
               </div>
-              <StatusBadge status={status} />
+              <div className="flex flex-col items-end gap-1.5">
+                <StatusBadge status={status} />
+                {certified?.has(pairKey(trickId, stance)) && <CertifiedBadge />}
+              </div>
             </div>
             <div className="mt-5"><LastAttempts attempts={pairAttempts} /></div>
             <div className="num mt-3 flex justify-between text-sm text-ink-soft">
@@ -102,7 +107,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
 
           {MOTIONS[trickId] && (
             <Suspense fallback={<div className="mx-4 mt-6 aspect-[4/3] rounded-[18px] border border-line bg-card" />}>
-              <TrickMotion trickId={trickId} motion={MOTIONS[trickId]} stance={stance} name={trick.name} />
+              <TrickMotion motion={MOTIONS[trickId]} stance={stance} name={trick.name} />
             </Suspense>
           )}
 
@@ -149,7 +154,7 @@ function Clips({ trickId, stance, sessionId }: { trickId: string; stance: Stance
   const camera = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
-  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFile = (source: 'camera' | 'library') => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -159,7 +164,7 @@ function Clips({ trickId, stance, sessionId }: { trickId: string; stance: Stance
     }
     setBusy(true);
     try {
-      await actions.addClip(trickId, stance, file, sessionId);
+      await actions.addClip(trickId, stance, file, source, sessionId);
     } catch (err) {
       alert(t("Impossible d'enregistrer la vidéo : {msg}", { msg: (err as Error).message }));
     } finally {
@@ -172,13 +177,15 @@ function Clips({ trickId, stance, sessionId }: { trickId: string; stance: Stance
       title={`Clips · ${clips?.length ?? 0}`}
       right={(clips?.length ?? 0) >= 2 ? <LinkButton onClick={() => go(`/compare/${trickId}/${stance}`)}>{t('Comparer')}</LinkButton> : undefined}
     >
-      <input ref={gallery} type="file" accept="video/*" className="hidden" onChange={onFile} />
-      <input ref={camera} type="file" accept="video/*" capture="environment" className="hidden" onChange={onFile} />
+      <input ref={gallery} type="file" accept="video/*" className="hidden" onChange={onFile('library')} />
+      <input ref={camera} type="file" accept="video/*" capture="environment" className="hidden" onChange={onFile('camera')} />
       <div className="grid grid-cols-2 gap-2">
         <Button disabled={busy} onClick={() => camera.current?.click()}><Icon name="record" className="text-missed" />{t('Filmer')}</Button>
         <Button disabled={busy} onClick={() => gallery.current?.click()}>{t('Galerie')}</Button>
       </div>
-      {busy && <p className="mt-2 text-sm text-ink-soft">{t('Enregistrement…')}</p>}
+      <p className="mt-2 text-sm text-ink-soft">
+        {busy ? t('Enregistrement…') : t('Filme avec l’app pour certifier ce trick. Une vidéo de la galerie reste un simple clip.')}
+      </p>
       <div className="mt-4 grid gap-4">
         {clips?.map((c) => <ClipPlayer key={c.id} clip={c} />)}
       </div>
@@ -197,8 +204,10 @@ function ClipPlayer({ clip }: { clip: Clip }) {
     <figure className="border border-line">
       {url && <video src={url} controls playsInline preload="metadata" className="max-h-[70vh] w-full bg-black" />}
       <figcaption className="flex items-center justify-between gap-2 px-3 py-1">
-        <span className="num text-sm text-ink-soft">
+        <span className="num flex items-center gap-1.5 text-sm text-ink-soft">
+          {certifies(clip) && <CertifiedSeal size={14} />}
           {fmtDate(clip.createdAt)} · {(clip.blob.size / 1024 / 1024).toFixed(1)} {t('Mo')}
+          {certifies(clip) && <span className="font-sans font-bold text-ink">· {t('Filmé avec l’app')}</span>}
         </span>
         <button type="button" className="h-12 px-2 text-sm text-missed" onClick={() => confirm(t('Supprimer ce clip ?')) && actions.deleteClip(clip.id)}>
           {t('Supprimer')}

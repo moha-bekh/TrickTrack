@@ -37,8 +37,9 @@ export function createActions(db: TrickDB, live: LiveSession) {
       if (trick) await pruneFocus(db, trick);
     },
 
-    async addClip(trickId: string, stance: Stance, blob: Blob, sessionId?: string) {
-      const clip: Clip = { id: newId(), trickId, stance, blob, sessionId, createdAt: Date.now() };
+    /** Ajoute un clip ; `camera` (filmé avec l'app) certifie le couple, `library` (galerie) non. */
+    async addClip(trickId: string, stance: Stance, blob: Blob, source: 'camera' | 'library', sessionId?: string) {
+      const clip: Clip = { id: newId(), trickId, stance, blob, sessionId, source, createdAt: Date.now() };
       await db.clips.add(clip);
     },
 

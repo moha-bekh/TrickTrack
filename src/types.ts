@@ -66,6 +66,11 @@ export interface Clip {
   sessionId?: string;
   blob: Blob;
   createdAt: number;
+  /**
+   * Origine : « camera » = filmé avec l'app, ce qui certifie le couple ; « library » = importé de la galerie.
+   * Absent sur les clips d'avant la certification : ils ne certifient rien.
+   */
+  source?: 'camera' | 'library';
 }
 
 /** Un couple trick × position : l'unité de progression. */

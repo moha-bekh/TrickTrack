@@ -80,7 +80,7 @@ export function lowestContact(pitch: number): number {
 /* ── Cycle ───────────────────────────────────────────────────────────── */
 
 /** Durée d'un cycle complet à vitesse 1 (s) : élan, pop, vol, réception, roulage. */
-export const MOTION_CYCLE = 2.2;
+export const MOTION_CYCLE = 1.9;
 /** Distance parcourue par cycle (défilement du sol). */
 export const MOTION_ROLL = 1.4;
 
@@ -139,8 +139,8 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
 
   // Bascule : le tail claque au sol au pop, le pied avant ramène la planche à plat en l'air.
   let pitch = 0;
-  if (t >= POP - 0.05 && t < POP) pitch = POP_PITCH * smooth((t - (POP - 0.05)) / 0.05);
-  else if (airborne) pitch = POP_PITCH * (1 - smooth(air / 0.45));
+  if (t >= POP - 0.03 && t < POP) pitch = POP_PITCH * smooth((t - (POP - 0.03)) / 0.03);
+  else if (airborne) pitch = POP_PITCH * (1 - smooth(air / 0.35));
   pitch *= popSign;
 
   const y = Math.max(RIDE_HEIGHT + flight, groundedHeight(pitch));

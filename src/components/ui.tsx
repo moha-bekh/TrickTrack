@@ -33,6 +33,7 @@ export function ScoreCell({
   onClick,
   label,
   size = 'md',
+  certified,
 }: {
   score: number | null;
   status: Status;
@@ -40,6 +41,8 @@ export function ScoreCell({
   onClick?: () => void;
   label?: string;
   size?: 'md' | 'lg';
+  /** Filmé avec l'app : petit sceau dans le coin. */
+  certified?: boolean;
 }) {
   const dims = size === 'lg' ? 'h-16 min-w-16 text-xl rounded-[14px]' : 'h-13 w-13 text-[17px] rounded-[10px]';
   if (disabled) return <div aria-hidden className={cx(dims, 'hatch border border-line/60')} />;
@@ -47,15 +50,16 @@ export function ScoreCell({
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
+      aria-label={label && certified ? `${label}, ${tr('certifié en vidéo')}` : label}
       className={cx(
         dims,
-        'num flex items-center justify-center font-bold ring-ink/20 transition-transform active:scale-95',
+        'num relative flex items-center justify-center font-bold ring-ink/20 transition-transform active:scale-95',
         status !== 'never' && 'ring-1',
         STATUS_CLASS[status],
       )}
     >
       {formatScore(score)}
+      {certified && <CertifiedSeal className="absolute -top-1 -right-1" />}
     </button>
   );
 }
@@ -64,6 +68,25 @@ export function StatusBadge({ status }: { status: Status }) {
   return (
     <span className={cx('num inline-flex items-center rounded-[10px] px-2.5 py-1.5 text-xs font-bold uppercase', STATUS_CLASS[status])}>
       {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+/** Sceau « certifié en vidéo » : rond encre, coche blanche. */
+export function CertifiedSeal({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <span aria-hidden className={cx('inline-flex items-center justify-center rounded-full bg-ink text-white ring-2 ring-page', className)} style={{ width: size, height: size }}>
+      <Icon name="check" size={size - 6} strokeWidth={3.5} />
+    </span>
+  );
+}
+
+/** Badge texte « Certifié » (fiche d'un trick). */
+export function CertifiedBadge() {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-[10px] bg-ink px-2.5 py-1.5 text-xs font-bold text-white uppercase">
+      <Icon name="check" size={12} strokeWidth={3.5} />
+      {tr('Certifié')}
     </span>
   );
 }
@@ -91,6 +114,10 @@ export function Legend() {
           {STATUS_LABEL[s]}
         </span>
       ))}
+      <span className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-ink-soft">
+        <CertifiedSeal size={14} />
+        {tr('Filmé')}
+      </span>
     </div>
   );
 }

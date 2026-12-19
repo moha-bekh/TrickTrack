@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { actions } from '../actions';
 import { BeltDot, Button, Card, Empty, Legend, ScoreCell, Section, Segmented, cx, pinMessage } from '../components/ui';
 import { useStreak } from '../engage';
-import { trickMap, useBeltProgress, useFocus, useStats } from '../hooks';
+import { trickMap, useBeltProgress, useCertified, useFocus, useStats } from '../hooks';
 import { useActiveSession } from '../session';
 import { locale, t, tn } from '../i18n';
 import { MAX_FOCUS } from '../rules';
@@ -33,6 +33,7 @@ export function Home() {
   const streak = useStreak();
   const active = useActiveSession();
   const belts = useBeltProgress();
+  const certified = useCertified();
   const [msg, setMsg] = useState<string | null>(null);
   const [storedGrouping, setGroup] = useDevice<Grouping | null>(DEVICE_KEYS.grouping, null);
   const grouping: Grouping = storedGrouping ?? 'category';
@@ -233,6 +234,7 @@ export function Home() {
                         score={st?.score ?? null}
                         status={st?.status ?? 'never'}
                         label={`${trick.name} ${STANCE_LABEL[s]}`}
+                        certified={certified?.has(pairKey(trick.id, s))}
                         onClick={() => open(trick.id, s)}
                       />
                     );
