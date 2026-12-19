@@ -126,13 +126,12 @@ function buildBoard(look: BoardLook): THREE.Group {
     base.position.set(x, -DECK_THICK / 2 - 0.012, 0);
     const bushing = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.05, 24), look.bushing);
     bushing.position.set(x, -DECK_THICK / 2 - 0.045, 0);
-    const hanger = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, BOARD_WIDTH * 0.5, 8, 24), look.metal);
+    // Corps du truck : il va jusque dans le moyeu des roues, l'axe reste caché dedans.
+    const reach = BOARD_WIDTH / 2 - 0.012;
+    const hanger = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 2 * reach - 0.052, 8, 24), look.metal);
     hanger.rotation.x = Math.PI / 2;
-    hanger.position.set(x, axleY + 0.018, 0);
-    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, BOARD_WIDTH + 0.05, 16), look.metal);
-    axle.rotation.x = Math.PI / 2;
-    axle.position.set(x, axleY, 0);
-    meshes.push(base, bushing, hanger, axle);
+    hanger.position.set(x, axleY + 0.006, 0);
+    meshes.push(base, bushing, hanger);
     for (const z of [-1, 1]) {
       const wheel = new THREE.Mesh(wheelGeo, look.wheel);
       wheel.position.set(x, axleY, (z * BOARD_WIDTH) / 2);
@@ -204,61 +203,91 @@ const smoothstep = (v: number) => {
   const x = Math.min(1, Math.max(0, v));
   return x * x * (3 - 2 * x);
 };
-/** Épaisseur de la semelle (dessus). */
-const SOLE_TOP = 0.044;
-/** Hauteur de la tige au point `along` (−1 talon, +1 bout), avant arrondi. */
-const upperHeight = (along: number) => 0.2 - 0.125 * smoothstep((along + 0.2) / 1.2);
+/** Hauteur de la semelle vulcanisée (bord blanc bien visible, comme une chaussure de skate). */
+const SOLE_TOP = 0.062;
+/** Hauteur de la tige au point `along` (−1 talon, +1 bout) : col haut, bout bas et plat. */
+const upperHeight = (along: number) => 0.17 - 0.115 * smoothstep((along + 0.1) / 1.1);
+const HALF_LEN = 0.3;
 
-/** Semelle : contour de pied (talon étroit, avant-pied large, bout arrondi), bords biseautés. */
-function soleGeometry(): THREE.BufferGeometry {
+/** Contour du pied : talon étroit, avant-pied large, bout bien rond (pas pointu). */
+function footprint(scale = 1): THREE.Shape {
   const s = new THREE.Shape();
-  s.moveTo(-0.31, 0);
-  s.bezierCurveTo(-0.315, 0.075, -0.24, 0.096, -0.1, 0.1);
-  s.bezierCurveTo(0.08, 0.124, 0.33, 0.13, 0.335, 0);
-  s.bezierCurveTo(0.33, -0.13, 0.08, -0.124, -0.1, -0.1);
-  s.bezierCurveTo(-0.24, -0.096, -0.315, -0.075, -0.31, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 6, curveSegments: 48 });
+  const k = scale;
+  s.moveTo(-0.31 * k, 0);
+  s.bezierCurveTo(-0.315 * k, 0.08 * k, -0.24 * k, 0.1 * k, -0.1 * k, 0.104 * k);
+  s.bezierCurveTo(0.12 * k, 0.126 * k, 0.335 * k, 0.12 * k, 0.335 * k, 0);
+  s.bezierCurveTo(0.335 * k, -0.12 * k, 0.12 * k, -0.126 * k, -0.1 * k, -0.104 * k);
+  s.bezierCurveTo(-0.24 * k, -0.1 * k, -0.315 * k, -0.08 * k, -0.31 * k, 0);
+  return s;
+}
+function extrudeFlat(shape: THREE.Shape, depth: number, bevel: number): THREE.BufferGeometry {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6, curveSegments: 56 });
   g.rotateX(-Math.PI / 2);
-  g.translate(0, 0.012, 0);
+  g.translate(0, bevel, 0);
   return g;
 }
 
-/** Tige : un ellipsoïde remodelé (haut au talon, bas et large au bout), dessous aplati sur la semelle. */
+/**
+ * Tige : un ellipsoïde remodelé en chaussure basse (bout arrondi et plat, col au talon), dessous aplati sur la semelle.
+ * Couleurs par sommet : le bout est en caoutchouc blanc, comme les chaussures de skate vulcanisées.
+ */
 function upperGeometry(): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(1, 72, 40);
+  const g = new THREE.SphereGeometry(1, 64, 96);
+  g.rotateZ(Math.PI / 2); // pôles sur l'axe long : les anneaux sont des tranches à « along » constant
   const p = g.attributes.position;
+  const colors: number[] = [];
+  const canvas = new THREE.Color(0x2a2340);
+  const rubber = new THREE.Color(0xf6f1e7);
   for (let i = 0; i < p.count; i++) {
     const along = p.getX(i);
     const y = p.getY(i);
     const z = p.getZ(i);
-    p.setXYZ(i, along * 0.3, SOLE_TOP - 0.004 + (y > 0 ? y * upperHeight(along) : y * 0.01), z * 0.102 * (1 + 0.14 * along));
+    // Bout et talon émoussés : on gonfle la section près des extrémités au lieu de finir en pointe.
+    const rad = Math.sqrt(Math.max(0, 1 - along * along));
+    const blunt = rad > 0.02 ? Math.min(1.9, rad ** -0.38) : 1.9;
+    const bz = 0.104 * (1 + 0.12 * along) * blunt;
+    const by = y > 0 ? y * upperHeight(along) * blunt ** 0.6 : y * 0.01;
+    p.setXYZ(i, along * HALF_LEN, SOLE_TOP - 0.006 + by, Math.min(Math.abs(z * bz), 0.125 * (1 + 0.1 * along)) * Math.sign(z));
+    // Bout caoutchouc : l'avant, sur la partie basse ; le dessus du bout reste en toile.
+    const toe = smoothstep((along - 0.6) / 0.04) * (1 - smoothstep((y - 0.5) / 0.12));
+    const c = canvas.clone().lerp(rubber, toe);
+    colors.push(c.r, c.g, c.b);
   }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
   return g;
 }
 
-/** Une chaussure, semelle posée en y = 0, orteils vers +x. Dimensions à l'échelle de la planche (1 = 40 cm). */
-function buildShoe(upper: THREE.Material, sole: THREE.Material, lace: THREE.Material): THREE.Group {
+/** Chaussure de skate basse, semelle posée en y = 0, orteils vers +x. Échelle de la planche (1 = 40 cm). */
+function buildShoe(upper: THREE.Material, canvas: THREE.Material, sole: THREE.Material, lace: THREE.Material, stripe: THREE.Material): THREE.Group {
   const shoe = new THREE.Group();
+  // Semelle vulcanisée : bord blanc épais, avec un filet sombre tout autour (foxing).
+  const soleMesh = new THREE.Mesh(extrudeFlat(footprint(), SOLE_TOP - 0.02, 0.01), sole);
+  const foxing = new THREE.Mesh(extrudeFlat(footprint(1.035), 0.007, 0), stripe);
+  foxing.position.y = SOLE_TOP * 0.52;
   const body = new THREE.Mesh(upperGeometry(), upper);
-  // Col : bourrelet autour de l'ouverture de la cheville, au-dessus du talon.
-  const collarAlong = -0.42;
+  // Col rembourré autour de la cheville.
+  const collarAlong = -0.5;
   const collarY = SOLE_TOP + Math.sqrt(1 - collarAlong ** 2) * upperHeight(collarAlong);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.02, 20, 64), upper);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.024, 20, 64), canvas);
   collar.rotation.x = Math.PI / 2;
-  collar.scale.set(1.25, 1, 1);
-  collar.position.set(collarAlong * 0.3, collarY - 0.012, 0);
-  const opening = new THREE.Mesh(new THREE.CircleGeometry(0.066, 48), new THREE.MeshBasicMaterial({ color: INK }));
+  collar.scale.set(1.3, 1, 1);
+  collar.position.set(collarAlong * HALF_LEN, collarY - 0.016, 0);
+  const opening = new THREE.Mesh(new THREE.CircleGeometry(0.068, 48), stripe);
   opening.rotation.x = -Math.PI / 2;
-  opening.scale.set(1.25, 1, 1);
-  opening.position.set(collarAlong * 0.3, collarY - 0.006, 0);
-  // Laçage : une bande arrondie qui suit la pente du cou-de-pied.
-  const laces = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.13, 8, 24), lace);
-  laces.rotation.z = Math.PI / 2 - 0.42;
-  laces.scale.set(0.35, 1, 1);
-  const laceAlong = 0.12;
-  laces.position.set(laceAlong * 0.3, SOLE_TOP + Math.sqrt(1 - laceAlong ** 2) * upperHeight(laceAlong) - 0.012, 0);
-  shoe.add(new THREE.Mesh(soleGeometry(), sole), body, collar, opening, laces);
+  opening.scale.set(1.3, 1, 1);
+  opening.position.set(collarAlong * HALF_LEN, collarY - 0.01, 0);
+  shoe.add(soleMesh, foxing, body, collar, opening);
+  // Lacets : des barrettes en travers du cou-de-pied, qui suivent sa pente.
+  for (let i = 0; i < 5; i++) {
+    const along = -0.24 + i * 0.13;
+    const lacing = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.075, 6, 16), lace);
+    lacing.rotation.x = Math.PI / 2;
+    const top = SOLE_TOP - 0.006 + Math.sqrt(1 - along * along) * upperHeight(along) * Math.min(1.9, Math.sqrt(1 - along * along) ** -0.38) ** 0.6;
+    lacing.position.set(along * HALF_LEN, top - 0.004, 0);
+    lacing.rotation.z = -0.35;
+    shoe.add(lacing);
+  }
   return shoe;
 }
 
@@ -306,10 +335,12 @@ export function buildMotionScene(scene: THREE.Scene, curb = false): MotionScene 
   });
   const ground = jointLines(LINE);
   const shadow = blob('rgba(11,10,16,0.45)');
-  const upper = std(0x2a2340, { roughness: 0.9 });
-  const sole = std(0xf6f1e7, { roughness: 0.8 });
-  const lace = basic(SOFT);
-  const shoes: [THREE.Group, THREE.Group] = [buildShoe(upper, sole, lace), buildShoe(upper, sole, lace)];
+  const upper = std(0xffffff, { roughness: 0.95, vertexColors: true });
+  const sole = std(0xf6f1e7, { roughness: 0.75 });
+  const lace = std(0xf6f1e7, { roughness: 0.9 });
+  const canvasMat = std(0x2a2340, { roughness: 0.95 });
+  const stripe = basic(INK);
+  const shoes: [THREE.Group, THREE.Group] = [buildShoe(upper, canvasMat, sole, lace, stripe), buildShoe(upper, canvasMat, sole, lace, stripe)];
   for (const sh of shoes) sh.matrixAutoUpdate = false;
   const root = new THREE.Group();
   root.add(ground, shadow, board, ...shoes);
