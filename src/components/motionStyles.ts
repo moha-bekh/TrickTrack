@@ -206,16 +206,53 @@ const smoothstep = (v: number) => {
   const x = Math.min(1, Math.max(0, v));
   return x * x * (3 - 2 * x);
 };
-/** Hauteur de la semelle vulcanisée (bord blanc bien visible, comme une chaussure de skate). */
-const SOLE_TOP = 0.062;
-/** Hauteur de la tige au point `along` (−1 talon, +1 bout) : col haut, bout bas et plat. */
-const upperHeight = (along: number) => 0.17 - 0.115 * smoothstep((along + 0.1) / 1.1);
 const HALF_LEN = 0.3;
 
+/** Modèles de chaussures (phase de test : l'utilisateur choisira celui à garder). */
+export type ShoeId = 'classique' | 'montante' | 'cupsole' | 'slipon';
+interface ShoeSpec {
+  /** Hauteur de la semelle. */
+  sole: number;
+  /** Hauteur de la tige au talon, et ce qu'elle perd jusqu'au bout. */
+  heel: number;
+  drop: number;
+  /** Largeur (rembourrage). */
+  puff: number;
+  canvas: number;
+  /** Bout caoutchouc (null : pas de bout rapporté). */
+  toe: number | null;
+  soleColor: number;
+  /** Filet autour de la semelle (null : aucun). */
+  stripe: number | null;
+  laces: number;
+  laceColor: number;
+  /** Tige montante autour de la cheville. */
+  high?: boolean;
+  /** Languette rembourrée qui dépasse. */
+  tongue?: boolean;
+  /** Ouverture allongée et élastiques sur les côtés (sans lacets). */
+  slip?: boolean;
+}
+export const SHOES: { id: ShoeId; label: string; spec: ShoeSpec }[] = [
+  { id: 'classique', label: 'Classique', spec: { sole: 0.062, heel: 0.17, drop: 0.115, puff: 1, canvas: 0x2a2340, toe: 0xf6f1e7, soleColor: 0xf6f1e7, stripe: INK, laces: 5, laceColor: 0xf6f1e7 } },
+  { id: 'montante', label: 'Montante', spec: { sole: 0.062, heel: 0.17, drop: 0.115, puff: 1, canvas: 0x16131f, toe: 0xf6f1e7, soleColor: 0xf6f1e7, stripe: INK, laces: 5, laceColor: 0xf6f1e7, high: true } },
+  { id: 'cupsole', label: 'Cupsole', spec: { sole: 0.085, heel: 0.19, drop: 0.1, puff: 1.13, canvas: 0xf3f0f8, toe: null, soleColor: 0xf6f1e7, stripe: 0x9c85f8, laces: 5, laceColor: INK, tongue: true } },
+  { id: 'slipon', label: 'Slip-on', spec: { sole: 0.058, heel: 0.15, drop: 0.105, puff: 1, canvas: 0x9c85f8, toe: null, soleColor: 0xf6f1e7, stripe: INK, laces: 0, laceColor: INK, slip: true } },
+];
+
+/** Hauteur de la tige au point `along` (−1 talon, +1 bout), avant arrondi. */
+const heightAt = (sp: ShoeSpec, along: number) => sp.heel - sp.drop * smoothstep((along + 0.1) / 1.1);
+/** Le bout et le talon sont émoussés : la section gonfle près des extrémités au lieu de finir en pointe. */
+const bluntAt = (along: number) => {
+  const rad = Math.sqrt(Math.max(0, 1 - along * along));
+  return rad > 0.02 ? Math.min(1.9, rad ** -0.38) : 1.9;
+};
+/** Dessus de la tige (milieu) au point `along`. */
+const topAt = (sp: ShoeSpec, along: number) => sp.sole - 0.006 + Math.sqrt(1 - along * along) * heightAt(sp, along) * bluntAt(along) ** 0.6;
+
 /** Contour du pied : talon étroit, avant-pied large, bout bien rond (pas pointu). */
-function footprint(scale = 1): THREE.Shape {
+function footprint(k = 1): THREE.Shape {
   const s = new THREE.Shape();
-  const k = scale;
   s.moveTo(-0.31 * k, 0);
   s.bezierCurveTo(-0.315 * k, 0.08 * k, -0.24 * k, 0.1 * k, -0.1 * k, 0.104 * k);
   s.bezierCurveTo(0.12 * k, 0.126 * k, 0.335 * k, 0.12 * k, 0.335 * k, 0);
@@ -230,29 +267,23 @@ function extrudeFlat(shape: THREE.Shape, depth: number, bevel: number): THREE.Bu
   return g;
 }
 
-/**
- * Tige : un ellipsoïde remodelé en chaussure basse (bout arrondi et plat, col au talon), dessous aplati sur la semelle.
- * Couleurs par sommet : le bout est en caoutchouc blanc, comme les chaussures de skate vulcanisées.
- */
-function upperGeometry(): THREE.BufferGeometry {
+/** Tige : un ellipsoïde remodelé en chaussure, dessous aplati sur la semelle. Couleurs par sommet (bout caoutchouc). */
+function upperGeometry(sp: ShoeSpec): THREE.BufferGeometry {
   const g = new THREE.SphereGeometry(1, 64, 96);
   g.rotateZ(Math.PI / 2); // pôles sur l'axe long : les anneaux sont des tranches à « along » constant
   const p = g.attributes.position;
   const colors: number[] = [];
-  const canvas = new THREE.Color(0x2a2340);
-  const rubber = new THREE.Color(0xf6f1e7);
+  const canvas = new THREE.Color(sp.canvas);
+  const rubber = new THREE.Color(sp.toe ?? sp.canvas);
   for (let i = 0; i < p.count; i++) {
     const along = p.getX(i);
     const y = p.getY(i);
     const z = p.getZ(i);
-    // Bout et talon émoussés : on gonfle la section près des extrémités au lieu de finir en pointe.
-    const rad = Math.sqrt(Math.max(0, 1 - along * along));
-    const blunt = rad > 0.02 ? Math.min(1.9, rad ** -0.38) : 1.9;
-    const bz = 0.104 * (1 + 0.12 * along) * blunt;
-    const by = y > 0 ? y * upperHeight(along) * blunt ** 0.6 : y * 0.01;
-    p.setXYZ(i, along * HALF_LEN, SOLE_TOP - 0.006 + by, Math.min(Math.abs(z * bz), 0.125 * (1 + 0.1 * along)) * Math.sign(z));
-    // Bout caoutchouc : l'avant, sur la partie basse ; le dessus du bout reste en toile.
-    const toe = smoothstep((along - 0.6) / 0.04) * (1 - smoothstep((y - 0.5) / 0.12));
+    const blunt = bluntAt(along);
+    const bz = 0.104 * sp.puff * (1 + 0.12 * along) * blunt;
+    const by = y > 0 ? y * heightAt(sp, along) * blunt ** 0.6 : y * 0.01;
+    p.setXYZ(i, along * HALF_LEN, sp.sole - 0.006 + by, Math.min(Math.abs(z * bz), 0.125 * sp.puff * (1 + 0.1 * along)) * Math.sign(z));
+    const toe = sp.toe === null ? 0 : smoothstep((along - 0.6) / 0.04) * (1 - smoothstep((y - 0.5) / 0.12));
     const c = canvas.clone().lerp(rubber, toe);
     colors.push(c.r, c.g, c.b);
   }
@@ -261,36 +292,80 @@ function upperGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-/** Chaussure de skate basse, semelle posée en y = 0, orteils vers +x. Échelle de la planche (1 = 40 cm). */
-function buildShoe(upper: THREE.Material, canvas: THREE.Material, sole: THREE.Material, lace: THREE.Material, stripe: THREE.Material): THREE.Group {
+/** Chaussure de skate, semelle posée en y = 0, orteils vers +x. Échelle de la planche (1 = 40 cm). */
+function buildShoe(id: ShoeId): THREE.Group {
+  const sp = (SHOES.find((x) => x.id === id) ?? SHOES[0]).spec;
+  const mat = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide, ...o });
+  const canvas = mat(sp.canvas, { roughness: 0.95 });
+  const lace = mat(sp.laceColor);
+  const inside = new THREE.MeshBasicMaterial({ color: INK });
   const shoe = new THREE.Group();
-  // Semelle vulcanisée : bord blanc épais, avec un filet sombre tout autour (foxing).
-  const soleMesh = new THREE.Mesh(extrudeFlat(footprint(), SOLE_TOP - 0.02, 0.01), sole);
-  // Même contour, biseau un peu plus large : le filet dépasse d'un millimètre partout, sans scintiller.
-  const foxing = new THREE.Mesh(extrudeFlat(footprint(), 0.002, 0.013), stripe);
-  foxing.position.y = SOLE_TOP * 0.5 - 0.014;
-  const body = new THREE.Mesh(upperGeometry(), upper);
-  // Col rembourré autour de la cheville.
-  const collarAlong = -0.5;
-  const collarY = SOLE_TOP + Math.sqrt(1 - collarAlong ** 2) * upperHeight(collarAlong);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.024, 20, 64), canvas);
+
+  shoe.add(new THREE.Mesh(extrudeFlat(footprint(), sp.sole - 0.02, 0.01), mat(sp.soleColor, { roughness: 0.75 })));
+  if (sp.stripe !== null) {
+    // Même contour, biseau un peu plus large : le filet dépasse d'un millimètre partout, sans scintiller.
+    const foxing = new THREE.Mesh(extrudeFlat(footprint(), 0.002, 0.013), new THREE.MeshBasicMaterial({ color: sp.stripe }));
+    foxing.position.y = sp.sole * 0.5 - 0.014;
+    shoe.add(foxing);
+  }
+  shoe.add(new THREE.Mesh(upperGeometry(sp), mat(0xffffff, { roughness: 0.95, vertexColors: true })));
+
+  // Col : bourrelet autour de l'ouverture, plus haut sur une montante, allongé sur une slip-on.
+  const cAlong = sp.slip ? -0.4 : -0.5;
+  const cx = cAlong * HALF_LEN;
+  const stretch = sp.slip ? 1.75 : 1.3;
+  let collarY = topAt(sp, cAlong) - 0.01;
+  if (sp.high) {
+    const shaftH = 0.15;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.098, shaftH, 48, 1, true), canvas);
+    shaft.scale.set(1.3, 1, 1);
+    shaft.position.set(cx, collarY + shaftH / 2 - 0.02, 0);
+    shoe.add(shaft);
+    // Lacets qui montent sur l'avant de la tige.
+    for (let i = 0; i < 3; i++) {
+      const bar = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.07, 6, 16), lace);
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(cx + 0.082 * 1.3 + 0.004 - i * 0.006, collarY + 0.02 + i * 0.04, 0);
+      shoe.add(bar);
+    }
+    collarY += shaftH - 0.02;
+  }
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.07, sp.high || sp.slip ? 0.017 : 0.024, 20, 64), canvas);
   collar.rotation.x = Math.PI / 2;
-  collar.scale.set(1.3, 1, 1);
-  collar.position.set(collarAlong * HALF_LEN, collarY - 0.016, 0);
-  const opening = new THREE.Mesh(new THREE.CircleGeometry(0.068, 48), stripe);
+  collar.scale.set(stretch, 1, 1);
+  collar.position.set(cx, collarY - 0.006, 0);
+  const opening = new THREE.Mesh(new THREE.CircleGeometry(0.068, 48), inside);
   opening.rotation.x = -Math.PI / 2;
-  opening.scale.set(1.3, 1, 1);
-  opening.position.set(collarAlong * HALF_LEN, collarY - 0.01, 0);
-  shoe.add(soleMesh, foxing, body, collar, opening);
+  opening.scale.set(stretch, 1, 1);
+  opening.position.set(cx, collarY, 0);
+  shoe.add(collar, opening);
+
+  if (sp.tongue) {
+    // Languette épaisse, couchée vers l'avant, qui dépasse à peine du col.
+    const tongue = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.06, 8, 24), canvas);
+    tongue.scale.set(0.42, 0.7, 1.15);
+    tongue.rotation.z = -1.05;
+    tongue.position.set(cx + 0.09, collarY + 0.008, 0);
+    shoe.add(tongue);
+  }
+  if (sp.slip) {
+    // Élastiques de chaque côté du cou-de-pied.
+    for (const side of [-1, 1]) {
+      const gore = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.03, 6, 16), mat(new THREE.Color(sp.canvas).multiplyScalar(0.6).getHex()));
+      gore.scale.set(1, 1, 0.3);
+      gore.position.set(cx + 0.12, collarY - 0.045, side * 0.098 * sp.puff);
+      gore.rotation.z = 0.35;
+      shoe.add(gore);
+    }
+  }
   // Lacets : des barrettes en travers du cou-de-pied, qui suivent sa pente.
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < sp.laces; i++) {
     const along = -0.24 + i * 0.13;
-    const lacing = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.075, 6, 16), lace);
-    lacing.rotation.x = Math.PI / 2;
-    const top = SOLE_TOP - 0.006 + Math.sqrt(1 - along * along) * upperHeight(along) * Math.min(1.9, Math.sqrt(1 - along * along) ** -0.38) ** 0.6;
-    lacing.position.set(along * HALF_LEN, top - 0.004, 0);
-    lacing.rotation.z = -0.35;
-    shoe.add(lacing);
+    const bar = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.075, 6, 16), lace);
+    bar.rotation.x = Math.PI / 2;
+    bar.rotation.z = -0.35;
+    bar.position.set(along * HALF_LEN, topAt(sp, along) - 0.004, 0);
+    shoe.add(bar);
   }
   return shoe;
 }
@@ -315,8 +390,8 @@ export interface MotionScene {
   update(pose: Pose, roll: number): void;
 }
 
-/** `curb` : ajoute le muret des grinds et slides. */
-export function buildMotionScene(scene: THREE.Scene, curb = false): MotionScene {
+/** `curb` : ajoute le muret des grinds et slides. `shoe` : modèle de chaussures. */
+export function buildMotionScene(scene: THREE.Scene, curb = false, shoe: ShoeId = 'classique'): MotionScene {
   const std = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: THREE.DoubleSide, ...o });
   const basic = (color: number) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
   scene.add(new THREE.HemisphereLight(0xffffff, VIOLET, 1.6));
@@ -339,12 +414,7 @@ export function buildMotionScene(scene: THREE.Scene, curb = false): MotionScene 
   });
   const ground = jointLines(LINE);
   const shadow = blob('rgba(11,10,16,0.45)');
-  const upper = std(0xffffff, { roughness: 0.95, vertexColors: true });
-  const sole = std(0xf6f1e7, { roughness: 0.75 });
-  const lace = std(0xf6f1e7, { roughness: 0.9 });
-  const canvasMat = std(0x2a2340, { roughness: 0.95 });
-  const stripe = basic(INK);
-  const shoes: [THREE.Group, THREE.Group] = [buildShoe(upper, canvasMat, sole, lace, stripe), buildShoe(upper, canvasMat, sole, lace, stripe)];
+  const shoes: [THREE.Group, THREE.Group] = [buildShoe(shoe), buildShoe(shoe)];
   for (const sh of shoes) sh.matrixAutoUpdate = false;
   const root = new THREE.Group();
   root.add(ground, shadow, board, ...shoes);

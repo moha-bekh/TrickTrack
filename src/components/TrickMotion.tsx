@@ -11,7 +11,7 @@ import { DEVICE_KEYS, useDevice } from '../device';
 import { MOTION_CYCLE, MOTION_ROLL, boardPose, feetPose, mirrored, usesCurb, type Motion } from '../trickMotion';
 import type { Stance } from '../types';
 import { Icon } from './icons';
-import { buildMotionScene, footMatrix } from './motionStyles';
+import { SHOES, buildMotionScene, footMatrix, type ShoeId } from './motionStyles';
 import { Section, Segmented } from './ui';
 
 type Speed = (typeof COMPARE_SPEEDS)[number];
@@ -24,6 +24,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
   const [playing, setPlaying] = useState(!reduced);
   const [speed, setSpeed] = useState<Speed>(0.5);
   const [foot, setFoot] = useDevice<Foot>(DEVICE_KEYS.foot, 'regular');
+  const [shoe, setShoe] = useDevice<ShoeId>(DEVICE_KEYS.shoe, 'classique');
   const mirror = mirrored(foot === 'goofy', stance);
   const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, ready: false, mirror });
   state.current.playing = playing;
@@ -40,7 +41,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     const scene = new THREE.Scene();
-    const look = buildMotionScene(scene, usesCurb(motion));
+    const look = buildMotionScene(scene, usesCurb(motion), shoe);
     const camera = new THREE.PerspectiveCamera(look.camera.fov, 1, 0.1, 50);
     // Angle de vue de départ ; ensuite on garde celui choisi au doigt (changement de position).
     // En goofy, tout est vu dans un miroir : la scène et l'angle de vue.
@@ -160,7 +161,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       renderer.dispose();
       c.remove();
     };
-  }, [motion, stance, mirror]);
+  }, [motion, stance, mirror, shoe]);
 
   return (
     <Section title={t('Le mouvement')}>
@@ -200,6 +201,14 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
           { value: 'goofy', label: 'Goofy' },
         ]}
         onChange={setFoot}
+      />
+      {/* Phase de test : choix du modèle de chaussures, à retirer une fois choisi. */}
+      <Segmented
+        className="mt-2"
+        label={t('Chaussures')}
+        value={shoe}
+        options={SHOES.map((s) => ({ value: s.id, label: s.label }))}
+        onChange={setShoe}
       />
       <p className="mt-2 text-sm text-ink-soft">{t('Regular : pied gauche devant, goofy : pied droit devant. Fais glisser pour tourner autour de la planche ; le rond marque le nose.')}</p>
     </Section>

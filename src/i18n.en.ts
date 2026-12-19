@@ -463,4 +463,5 @@ export const EN: Record<string, string> = {
   // Pied avant
   'Ton pied avant': 'Your front foot',
   'Regular : pied gauche devant, goofy : pied droit devant. Fais glisser pour tourner autour de la planche ; le rond marque le nose.': 'Regular: left foot forward, goofy: right foot forward. Drag to orbit the board; the dot marks the nose.',
+  Chaussures: 'Shoes',
 };
