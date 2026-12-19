@@ -45,11 +45,8 @@ export function TipJar() {
         </p>
         <div className="grid grid-cols-3 gap-2">
           {products.map((p) => (
-            <Button key={p.id} className="px-2" disabled={busy !== null} aria-label={`${p.displayName}, ${p.displayPrice}`} onClick={() => void buy(p)}>
-              <span className="flex flex-col items-center leading-tight">
-                <span className="num text-base font-extrabold">{p.displayPrice}</span>
-                <span className="text-xs font-semibold text-ink-soft">{p.displayName}</span>
-              </span>
+            <Button key={p.id} className="min-h-14 px-2" disabled={busy !== null} aria-label={`${p.displayName}, ${p.displayPrice}`} onClick={() => void buy(p)}>
+              <span className="num text-lg font-extrabold whitespace-nowrap">{p.displayPrice}</span>
             </Button>
           ))}
         </div>
