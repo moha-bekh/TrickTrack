@@ -4,7 +4,7 @@ import { BeltDot, Button, Card, Empty, Legend, ScoreCell, Section, Segmented, cx
 import { useStreak } from '../engage';
 import { trickMap, useBeltProgress, useCertified, useFocus, useStats } from '../hooks';
 import { useActiveSession } from '../session';
-import { locale, t, tn } from '../i18n';
+import { t, tn } from '../i18n';
 import { MAX_FOCUS } from '../rules';
 import { go } from '../router';
 import { Medal } from '../components/medals';
@@ -26,6 +26,9 @@ import {
 } from '../types';
 
 type Grouping = 'category' | 'belt';
+
+/** Ligne de raccourci de l'accueil : même hauteur et même colonne d'étiquette pour toutes. */
+const ROW = 'flex min-h-14 items-center gap-2.5 rounded-[18px] border border-line bg-card px-4 active:bg-card-soft';
 
 export function Home() {
   const { tricks, stats } = useStats();
@@ -67,16 +70,8 @@ export function Home() {
 
   return (
     <div>
-      <header className="pt-safe px-4 pt-5 pb-2">
-        <div className="flex items-center justify-between">
-          <h1 className="text-[26px] font-extrabold tracking-tight">
-            TrickTrack
-          </h1>
-          <span className="num rounded-[10px] bg-deep px-2.5 py-1.5 text-xs font-bold">
-            {new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'short' }).toUpperCase()}
-          </span>
-        </div>
-        <Button variant="primary" big arrow className="mt-4 w-full" onClick={() => go('/session')}>
+      <header className="pt-safe grid grid-cols-[minmax(0,1fr)] gap-2 px-4 pt-4">
+        <Button variant="primary" big arrow className="mb-1 w-full" onClick={() => go('/session')}>
           {active ? (
             <span className="inline-flex items-center gap-3">
               <span className="h-2.5 w-2.5 rounded-full bg-landed" aria-hidden />
@@ -87,37 +82,31 @@ export function Home() {
           )}
         </Button>
         <RecapCard />
-      </header>
 
-      {belts && (
-        <div className="px-4 pt-3">
-          <a href="#/belts" className="flex items-center gap-3 rounded-[18px] border border-line bg-card px-4 py-3 active:bg-card-soft">
-            <span className="eyebrow shrink-0">{t('Médailles')}</span>
+        {belts && (
+          <a href="#/belts" className={ROW}>
+            <span className="eyebrow w-20 shrink-0">{t('Médailles')}</span>
             <span className="flex flex-1 justify-between" aria-label={t('{n} médailles débloquées sur 7', { n: belts.filter((b) => b.unlocked).length })}>
               {belts.map((b) => (
-                <Medal key={b.belt} belt={b.belt} locked={!b.unlocked} size={26} />
+                <Medal key={b.belt} belt={b.belt} locked={!b.unlocked} size={24} />
               ))}
             </span>
             <span className="num inline-flex items-center gap-1 text-sm font-bold">{belts.filter((b) => b.unlocked).length}/7 <Icon name="arrowRight" size={16} /></span>
           </a>
-        </div>
-      )}
+        )}
 
-      <div className="px-4 pt-2">
-        <a href="#/path" className="flex min-h-12 items-center gap-3 rounded-[18px] border border-line bg-card px-4 py-3 active:bg-card-soft">
-          <span className="eyebrow shrink-0">{t('Parcours')}</span>
-          <span className="ml-auto text-sm font-bold">{t('Prochains tricks à apprendre')}</span>
+        <a href="#/path" className={ROW}>
+          <span className="eyebrow w-20 shrink-0">{t('Parcours')}</span>
+          <span className="ml-auto truncate text-sm font-bold">{t('Tes prochains tricks')}</span>
           <Icon name="arrowRight" size={16} />
         </a>
-      </div>
 
-      {streak && (
-        <div className="px-4 pt-2">
-          <div className="flex items-center gap-3 rounded-[18px] border border-line bg-card px-4 py-3">
-            <span className="eyebrow shrink-0">{t('Série')}</span>
-            <span className="num text-2xl leading-none font-bold">{streak.weeks}</span>
-            <span className="font-bold">{tn(streak.weeks, 'semaine', 'semaines')}</span>
-            <span className={cx('ml-auto text-right text-sm', streak.safe ? 'text-ink-soft' : 'font-bold text-ink')}>
+        {streak && (
+          <div className={ROW}>
+            <span className="eyebrow w-20 shrink-0">{t('Série')}</span>
+            <span className="num text-xl leading-none font-bold">{streak.weeks}</span>
+            <span className="text-sm font-bold">{tn(streak.weeks, 'semaine', 'semaines')}</span>
+            <span className={cx('ml-auto text-right text-[13px] leading-tight', streak.safe ? 'text-ink-soft' : 'font-bold text-ink')}>
               {streak.safe
                 ? tn(streak.thisWeek, '{n} session cette semaine', '{n} sessions cette semaine')
                 : streak.weeks > 0
@@ -125,8 +114,8 @@ export function Home() {
                   : t('Lance ta série')}
             </span>
           </div>
-        </div>
-      )}
+        )}
+      </header>
 
       <Section title={`${t('À bosser')} · ${focus.length}/${MAX_FOCUS}`}>
         {focus.length === 0 ? (

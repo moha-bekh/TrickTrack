@@ -58,7 +58,7 @@ export const EN: Record<string, string> = {
   "On repasse ce que tu sais, dans l'ordre, jusqu'au trick que tu bosses.": 'Run through what you know, in order, up to the trick you’re working on.',
   'À BOSSER': 'WORKING ON',
   "L'échauffement apparaîtra quand tu auras des tricks solides.": 'The warm-up shows up once you have solid tricks.',
-  "Démarrer avec l'échauffement": 'Start with the warm-up',
+  'Démarrer l’échauffement': 'Start the warm-up',
   'Passer, session libre': 'Skip, free session',
   'Fin de session': 'End of session',
   'Une note ?': 'Any notes?',
@@ -223,7 +223,7 @@ export const EN: Record<string, string> = {
   '{n} couples à réviser': '{n} pairs to review',
   'Aucune session pour l’instant. Lance la première depuis l’onglet Session : un tap par essai, posé ou raté.': 'No sessions yet. Start your first one from the Session tab: one tap per try, landed or missed.',
   'Bosser ce trick dans la session': 'Work on this trick now',
-  'Lancer une session sur ce trick': 'Start a session on this trick',
+  'Session sur ce trick': 'Session on this trick',
   'Épinglé dans « À bosser » · retirer': 'Pinned to “Working on” · remove',
   'Épingler dans « À bosser » ({a}/{b})': 'Pin to “Working on” ({a}/{b})',
   Filmer: 'Record',
@@ -295,7 +295,6 @@ export const EN: Record<string, string> = {
 
   // Game of S.K.A.T.E.
   'Game of S.K.A.T.E.': 'Game of S.K.A.T.E.',
-  'Game of S.K.A.T.E. entre potes': 'Game of S.K.A.T.E. with friends',
   'Un téléphone, de 2 à 4 joueurs': 'One phone, 2 to 4 players',
   'Les règles': 'The rules',
   'Le poseur choisit un trick et le tente.': 'The setter picks a trick and tries it.',
@@ -409,6 +408,7 @@ export const EN: Record<string, string> = {
   '{n} trick sur {total} validé': '{n} of {total} trick done',
   '{n} tricks sur {total} validés': '{n} of {total} tricks done',
   'Prochains tricks à apprendre': 'Next tricks to learn',
+  'Tes prochains tricks': 'Your next tricks',
   'Tout ce qui est débloqué est validé. Ajoute des tricks depuis le répertoire pour continuer.': 'Everything unlocked is done. Add tricks from the list to keep going.',
   'Épingler {name}': 'Pin {name}',
   'Épinglé': 'Pinned',
@@ -456,4 +456,9 @@ export const EN: Record<string, string> = {
   Filmé: 'Filmed',
   'Filmé avec l’app': 'Filmed in the app',
   'Filme avec l’app pour certifier ce trick. Une vidéo de la galerie reste un simple clip.': 'Film it in the app to certify this trick. A video from your library stays a plain clip.',
+  // Abandon de session
+  'Abandonner la session': 'Abandon session',
+  'Abandonner la session ?': 'Abandon this session?',
+  'Abandonner la session ? Son essai sera effacé.': 'Abandon this session? Its attempt will be erased.',
+  'Abandonner la session ? Ses {n} essais seront effacés.': 'Abandon this session? Its {n} attempts will be erased.',
 };

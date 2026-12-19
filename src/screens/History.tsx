@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { actions } from '../actions';
-import { Button, Empty, Section, StatusBadge, TopBar, cx, fmtDate, fmtDuration, fmtTime } from '../components/ui';
+import { Button, HeaderAction, Empty, Section, StatusBadge, TopBar, cx, fmtDate, fmtDuration, fmtTime } from '../components/ui';
 import { spotMap, trickMap, useAttempts, useSessionReport, useSessions, useSpots, useTricks } from '../hooks';
 import { SpotPicker } from '../components/SpotPicker';
 import { Icon } from '../components/icons';
@@ -28,9 +28,7 @@ export function History() {
         meta={tn(sessions.length, '{n} session', '{n} sessions')}
         right={
           sessions.length > 0 ? (
-            <button type="button" onClick={() => go('/recap')} className="min-h-11 rounded-[13px] border border-line bg-card px-3 text-sm font-bold active:bg-card-soft">
-              {t('Bilan')}
-            </button>
+            <HeaderAction onClick={() => go('/recap')}>{t('Bilan')}</HeaderAction>
           ) : undefined
         }
       />

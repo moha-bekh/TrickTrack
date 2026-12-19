@@ -3,7 +3,7 @@
  * La géométrie de la planche vient de trickMotion.ts.
  */
 import * as THREE from 'three';
-import { BOARD_HALF, BOARD_WIDTH, DECK_THICK, KICK_START, RIDE_HEIGHT, TRUCK_X, WHEEL_R, kick } from '../trickMotion';
+import { BOARD_HALF, BOARD_WIDTH, CURB_H, CURB_W, CURB_Z, DECK_THICK, KICK_START, RIDE_HEIGHT, TRUCK_X, WHEEL_R, kick, type Pose } from '../trickMotion';
 
 const INK = 0x0b0a10;
 const VIOLET = 0xa994ff;
@@ -163,13 +163,14 @@ function blob(inner: string): THREE.Mesh {
 /* ── Les styles ──────────────────────────────────────────────────────── */
 
 export interface MotionScene {
-  camera: { r: number; pitch: number; yaw: number; fov: number; lookY: number };
+  camera: { r: number; pitch: number; yaw: number; fov: number; lookY: number; lookZ: number };
   board: THREE.Group;
-  /** Met à jour le décor (sol, ombre) pour la pose courante. */
-  update(travel: number, lift: number, roll: number): void;
+  /** Met à jour le décor (sol, muret, ombre) pour la pose courante. */
+  update(pose: Pose, roll: number): void;
 }
 
-export function buildMotionScene(scene: THREE.Scene): MotionScene {
+/** `curb` : ajoute le muret des grinds et slides. */
+export function buildMotionScene(scene: THREE.Scene, curb = false): MotionScene {
   const std = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: THREE.DoubleSide, ...o });
   const basic = (color: number) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
   scene.add(new THREE.HemisphereLight(0xffffff, VIOLET, 1.6));
@@ -189,13 +190,33 @@ export function buildMotionScene(scene: THREE.Scene): MotionScene {
   const ground = jointLines(LINE);
   const shadow = blob('rgba(11,10,16,0.45)');
   scene.add(ground, shadow, board);
+
+  // Muret : un long bloc parallèle à la trajectoire, avec ses propres joints qui défilent.
+  let curbJoints: THREE.Group | null = null;
+  if (curb) {
+    // Aplats (dessus clair, faces plus soutenues) : le volume se lit sans dépendre de la lumière.
+    const side = basic(0xb3a0ff);
+    const top = basic(SOFT);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(9, CURB_H, CURB_W), [side, side, top, side, side, side]);
+    block.position.set(0, CURB_H / 2, CURB_Z);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(block.geometry), new THREE.LineBasicMaterial({ color: LINE }));
+    edges.position.copy(block.position);
+    curbJoints = jointLines(LINE, 0.03, CURB_W);
+    curbJoints.position.set(0, CURB_H + 0.001, CURB_Z);
+    scene.add(block, edges, curbJoints);
+  }
+
   return {
-    camera: { r: 4.1, pitch: 0.32, yaw: -0.55, fov: 32, lookY: 0.6 },
+    // Avec le muret, la caméra passe de l'autre côté : le muret est derrière la planche, pas devant.
+    camera: { r: curb ? 4.6 : 4.1, pitch: curb ? 0.36 : 0.32, yaw: curb ? Math.PI + 0.6 : -0.55, fov: 32, lookY: 0.6, lookZ: curb ? CURB_Z / 2 : 0 },
     board,
-    update(travel, lift, roll) {
-      scrollJoints(ground, travel, roll);
-      shadow.scale.setScalar(1 - Math.min(0.45, lift * 0.4));
-      (shadow.material as THREE.MeshBasicMaterial).opacity = 1 - Math.min(0.6, lift * 0.6);
+    update(pose, roll) {
+      scrollJoints(ground, pose.travel, roll);
+      if (curbJoints) scrollJoints(curbJoints, pose.travel, roll);
+      shadow.position.set(pose.x, pose.floor + 0.003, pose.z);
+      shadow.rotation.z = pose.shove;
+      shadow.scale.setScalar(1 - Math.min(0.45, pose.lift * 0.4));
+      (shadow.material as THREE.MeshBasicMaterial).opacity = 1 - Math.min(0.6, pose.lift * 0.6);
     },
   };
 }

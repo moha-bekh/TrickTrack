@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOTIONS, POP_PITCH, RIDE_HEIGHT, boardPose, groundedHeight, hasMotion, lowestContact } from './trickMotion';
+import { CURB_H, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, groundedHeight, hasMotion, lowestContact } from './trickMotion';
 
 const full = (rad: number) => rad / (2 * Math.PI);
 const TAIL = 0;
@@ -62,6 +62,53 @@ describe('mouvement des tricks', () => {
 
   it('ne connaît que les tricks de la table', () => {
     expect(hasMotion('kickflip')).toBe(true);
-    expect(hasMotion('boardslide')).toBe(false);
+    expect(hasMotion('drop-in')).toBe(false);
+  });
+
+  it('nose manual : en équilibre sur les roues avant', () => {
+    expect(lowestContact(boardPose(MOTIONS['nose-manual'], 0.5).pitch)).toBe(3);
+  });
+
+  it('pivot : le truck arrière reste en place pendant que la planche tourne', () => {
+    for (const u of [0.3, 0.5, 0.7, 1.5]) {
+      const p = boardPose(MOTIONS['pivot-bs-180'], u);
+      // Position du truck arrière (−TRUCK_X, 0, 0) après rotation à plat et décalage du centre : il reste à l'origine.
+      const x = p.x - TRUCK_X * Math.cos(p.shove);
+      const z = p.z + TRUCK_X * Math.sin(p.shove);
+      expect(x).toBeCloseTo(0);
+      expect(z).toBeCloseTo(0);
+      expect(p.travel).toBe(0);
+    }
+    // Le cycle suivant repart de là où le précédent s'est arrêté : pas de saut.
+    expect(boardPose(MOTIONS['pivot-bs-180'], 0.9999).shove).toBeCloseTo(boardPose(MOTIONS['pivot-bs-180'], 1).shove, 3);
+  });
+
+  it('tail stop : le tail frotte au sol et la planche s’arrête', () => {
+    const m = MOTIONS['tail-stop'];
+    expect(lowestContact(boardPose(m, 0.6).pitch)).toBe(TAIL);
+    expect(boardPose(m, 0.8).travel).toBeCloseTo(boardPose(m, 0.95).travel, 3);
+    expect(boardPose(m, 0.9999).travel).toBeCloseTo(MOTION_ROLL, 2); // la boucle du sol reste continue
+  });
+
+  it('50-50 : sur les trucks, en haut du muret, puis retour au sol', () => {
+    const on = boardPose(MOTIONS['50-50-grind'], 0.55);
+    expect(on.y).toBeCloseTo(CURB_H + RIDE_HEIGHT);
+    expect(on.z).toBeCloseTo(CURB_Z);
+    expect(on.floor).toBe(CURB_H);
+    const off = boardPose(MOTIONS['50-50-grind'], 0.95);
+    expect(off.y).toBeCloseTo(RIDE_HEIGHT);
+    expect(off.z).toBeCloseTo(0);
+  });
+
+  it('boardslide : en travers du muret, plateau dessus', () => {
+    const p = boardPose(MOTIONS.boardslide, 0.55);
+    expect(Math.abs(p.shove)).toBeCloseTo(Math.PI / 2);
+    expect(p.y).toBeLessThan(CURB_H + RIDE_HEIGHT);
+    expect(boardPose(MOTIONS.boardslide, 0.95).shove).toBeCloseTo(0);
+  });
+
+  it('caveman : lâchée de la main, la planche finit au sol', () => {
+    expect(boardPose(MOTIONS.caveman, 0.1).y).toBeGreaterThan(0.8);
+    expect(boardPose(MOTIONS.caveman, 0.7).y).toBeCloseTo(RIDE_HEIGHT);
   });
 });

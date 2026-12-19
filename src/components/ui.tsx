@@ -178,6 +178,15 @@ export function TopBar({ title, meta, backTo, right }: { title: string; meta?: R
   );
 }
 
+/** Action d'en-tête (à droite du titre) : même touche que le bouton retour. */
+export function HeaderAction({ children, onClick, href, primary }: { children: ReactNode; onClick?: () => void; href?: string; primary?: boolean }) {
+  const cls = cx(
+    'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[13px] border px-3.5 text-sm font-bold',
+    primary ? 'border-black bg-ink text-white active:bg-ink-soft' : 'border-line bg-card active:bg-card-soft',
+  );
+  return href ? <a href={href} className={cls}>{children}</a> : <button type="button" onClick={onClick} className={cls}>{children}</button>;
+}
+
 export function Section({ title, right, children, className }: { title: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cx('px-4 py-4', className)}>

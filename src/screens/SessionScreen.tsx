@@ -6,6 +6,7 @@ import { Icon } from '../components/icons';
 import { t, tn } from '../i18n';
 import { STATUS_LABEL, WARMUP_MAX } from '../rules';
 import { haptic } from '../native';
+import { useStreak } from '../engage';
 import { go } from '../router';
 import { live, useLiveSession, type LiveView } from '../session';
 import { formatScore, pairKey, sortTricks, warmupList } from '../stats';
@@ -21,6 +22,7 @@ function StartSession() {
   const { tricks, stats } = useStats();
   const focus = useFocus();
   const spots = useSpotSummaries();
+  const streak = useStreak();
   // Par défaut, le dernier spot pratiqué : la plupart des sessions se font au même endroit.
   const [picked, setSpotId] = useState<string | null | undefined>(undefined);
   if (!tricks || !stats || !focus || !spots) return null;
@@ -30,7 +32,7 @@ function StartSession() {
 
   return (
     <div>
-      <TopBar title={t('Nouvelle session')} />
+      <TopBar title={t('Nouvelle session')} meta={streak && tn(streak.thisWeek, '{n} session cette semaine', '{n} sessions cette semaine')} />
       <div className="grid gap-5 px-4 py-4">
         <div className="grid gap-2">
           <span className="eyebrow px-1">{t('Spot (facultatif)')}</span>
@@ -65,21 +67,20 @@ function StartSession() {
 
         <div className="grid gap-2">
           {warmup.length > 0 && (
-            <Button variant="primary" big arrow className="min-h-20 text-xl" onClick={() => live.start({ spotId: spotId ?? undefined, warmup })}>
-              {t("Démarrer avec l'échauffement")}
+            <Button variant="primary" big arrow onClick={() => live.start({ spotId: spotId ?? undefined, warmup })}>
+              {t('Démarrer l’échauffement')}
             </Button>
           )}
           <Button
             variant={warmup.length ? 'ghost' : 'primary'}
             big
             arrow
-            className={warmup.length ? '' : 'min-h-20 text-xl'}
             onClick={() => live.start({ spotId: spotId ?? undefined })}
           >
             {warmup.length ? t('Passer, session libre') : t('Démarrer une session')}
           </Button>
           <Button big arrow className="mt-3" onClick={() => go('/skate')}>
-            {t('Game of S.K.A.T.E. entre potes')}
+            {t('Game of S.K.A.T.E.')}
           </Button>
         </div>
       </div>
@@ -129,6 +130,16 @@ function LiveSession({ view }: { view: LiveView }) {
     if (id) go(`/s/${id}?fin`);
   };
 
+  /** Abandonne la session : elle disparaît avec ses essais, comme si elle n'avait pas eu lieu. */
+  const abandon = async () => {
+    const msg = inSession.length
+      ? tn(inSession.length, 'Abandonner la session ? Son essai sera effacé.', 'Abandonner la session ? Ses {n} essais seront effacés.')
+      : t('Abandonner la session ?');
+    if (!confirm(msg)) return;
+    await live.remove(session.id);
+    go('/');
+  };
+
   if (ending) {
     return (
       <div className="flex min-h-dvh flex-col">
@@ -145,7 +156,7 @@ function LiveSession({ view }: { view: LiveView }) {
             placeholder={t('Sensations, conditions, à retenir… (facultatif)')}
             className="w-full rounded-[14px] border-2 border-line bg-card p-4 text-lg outline-none placeholder:text-faint focus:border-ink"
           />
-          <div className="pb-safe mt-auto grid grid-cols-2 gap-2">
+          <div className="mt-auto grid grid-cols-2 gap-2">
             <Button big onClick={() => setEnding(false)}>
               {t('Retour')}
             </Button>
@@ -153,6 +164,9 @@ function LiveSession({ view }: { view: LiveView }) {
               {t('Terminer')}
             </Button>
           </div>
+          <button type="button" onClick={abandon} className="pb-safe -mt-2 min-h-11 text-sm font-bold text-ink-soft underline decoration-2 underline-offset-4">
+            {t('Abandonner la session')}
+          </button>
         </div>
       </div>
     );

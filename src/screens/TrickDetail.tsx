@@ -5,7 +5,7 @@ import { canPin, isPinned } from '../focus';
 import { live, useActiveSession } from '../session';
 import { Icon } from '../components/icons';
 import { TrickPlateau } from '../components/PlateauCard';
-import { Button, CertifiedBadge, CertifiedSeal, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
+import { Button, CertifiedBadge, HeaderAction, CertifiedSeal, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
 import { certifies } from '../certify';
 import { useCertified, useClips, useFocus, usePairView, useTricks } from '../hooks';
 import { CLIP_WARNING_BYTES, MAX_FOCUS, SOLID_THRESHOLD } from '../rules';
@@ -39,7 +39,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
   return (
     <div>
       <TopBar meta={`${CATEGORY_LABEL[trick.category]} · ${t('Niv')} ${trick.level}${trick.belt ? ` · ${t('Médaille {name}', { name: BELT_LABEL[trick.belt] })}` : ''}`} title={trick.name} backTo={true}
-        right={<a href={`#/tricks/${trick.id}`} className="flex h-12 items-center px-3 text-sm underline underline-offset-4">{t('Modifier')}</a>}
+        right={<HeaderAction href={`#/tricks/${trick.id}`}>{t('Modifier')}</HeaderAction>}
       />
 
       <div className="grid grid-cols-4 border-b border-line" role="tablist">
@@ -80,7 +80,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
               </div>
             </div>
             <div className="mt-5"><LastAttempts attempts={pairAttempts} /></div>
-            <div className="num mt-3 flex justify-between text-sm text-ink-soft">
+            <div className="num mt-3 flex flex-wrap justify-between gap-x-3 text-[13px] text-ink-soft">
               <span>{tn(pairAttempts.length, '{n} essai au total', '{n} essais au total')}</span>
               <span>{last ? t('Dernier : {when}', { when: daysAgo(last.timestamp) }) : ''}</span>
             </div>
@@ -88,7 +88,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
 
           <div className="border-b border-line px-4 py-4">
             <Button variant="primary" big arrow className="w-full" onClick={async () => { await live.workOn(pair); go('/session'); }}>
-              {active ? t('Bosser ce trick dans la session') : t('Lancer une session sur ce trick')}
+              {active ? t('Bosser ce trick dans la session') : t('Session sur ce trick')}
             </Button>
             <Button
               className="mt-2 w-full"

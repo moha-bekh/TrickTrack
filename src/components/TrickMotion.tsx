@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { t } from '../i18n';
 import { COMPARE_SPEEDS } from '../rules';
-import { MOTION_CYCLE, MOTION_ROLL, boardPose, type Motion } from '../trickMotion';
+import { MOTION_CYCLE, MOTION_ROLL, boardPose, usesCurb, type Motion } from '../trickMotion';
 import type { Stance } from '../types';
 import { Icon } from './icons';
 import { buildMotionScene } from './motionStyles';
@@ -36,7 +36,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     const scene = new THREE.Scene();
-    const look = buildMotionScene(scene);
+    const look = buildMotionScene(scene, usesCurb(motion));
     const camera = new THREE.PerspectiveCamera(look.camera.fov, 1, 0.1, 50);
     // Angle de vue de départ ; ensuite on garde celui choisi au doigt (changement de position).
     if (!state.current.ready) {
@@ -80,7 +80,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
 
     const place = (obj: THREE.Object3D, u: number) => {
       const p = boardPose(motion, u, stance);
-      obj.position.set(0, p.y, 0);
+      obj.position.set(p.x, p.y, p.z);
       obj.rotation.set(p.flip, p.shove, p.pitch);
       return p;
     };
@@ -91,14 +91,15 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       const s = state.current;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (s.playing) s.u = (s.u + (dt * s.speed) / MOTION_CYCLE) % 1;
+      // u n'est pas ramené à [0, 1[ : les pivots enchaînent leurs tours d'un cycle à l'autre.
+      if (s.playing) s.u += (dt * s.speed) / MOTION_CYCLE;
 
       const p = place(look.board, s.u);
-      look.update(p.travel, p.lift, MOTION_ROLL);
+      look.update(p, MOTION_ROLL);
 
-      const { r, lookY } = look.camera;
-      camera.position.set(Math.sin(s.yaw) * Math.cos(s.pitch) * r, lookY + Math.sin(s.pitch) * r, Math.cos(s.yaw) * Math.cos(s.pitch) * r);
-      camera.lookAt(0, lookY, 0);
+      const { r, lookY, lookZ } = look.camera;
+      camera.position.set(Math.sin(s.yaw) * Math.cos(s.pitch) * r, lookY + Math.sin(s.pitch) * r, lookZ + Math.cos(s.yaw) * Math.cos(s.pitch) * r);
+      camera.lookAt(0, lookY, lookZ);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
     };
@@ -112,7 +113,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       scene.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
+        if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
           o.geometry.dispose();
           for (const m of [o.material].flat()) {
             (m as THREE.MeshBasicMaterial).map?.dispose();

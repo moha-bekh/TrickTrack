@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { actions } from '../actions';
-import { BeltDot, Button, Section, TopBar, cx } from '../components/ui';
+import { BeltDot, Button, HeaderAction, Section, TopBar, cx } from '../components/ui';
 import { useTricks } from '../hooks';
 import { sortTricks } from '../stats';
 import { Icon } from '../components/icons';
@@ -37,7 +37,7 @@ export function Repertoire() {
 
   return (
     <div>
-      <TopBar title={t('Répertoire')} meta={tn(active.length, '{n} trick', '{n} tricks')} right={<Button variant="primary" onClick={() => go('/tricks/new')}><Icon name="plus" />{t('Ajouter')}</Button>} />
+      <TopBar title={t('Répertoire')} meta={tn(active.length, '{n} trick', '{n} tricks')} right={<HeaderAction primary href="#/tricks/new"><Icon name="plus" size={18} />{t('Ajouter')}</HeaderAction>} />
       {CATEGORIES.map((c) => {
         const list = active.filter((t) => t.category === c);
         if (!list.length) return null;

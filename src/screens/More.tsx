@@ -22,7 +22,7 @@ export function More() {
 
   return (
     <div>
-      <TopBar title={t('Réglages & données')} />
+      <TopBar title={t('Réglages & données')} meta={`TrickTrack v${__APP_VERSION__}`} />
       <Reminders />
       <Language />
       <Section title={t('Répertoire')}>

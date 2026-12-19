@@ -11,7 +11,7 @@ export function RecapCard() {
   return (
     <a
       href={`#/recap/${monthKey(month)}`}
-      className="mt-3 flex min-h-16 items-center gap-3 rounded-[18px] border border-line bg-card px-4 py-3 active:bg-card-soft"
+      className="flex min-h-14 items-center gap-3 rounded-[18px] border border-line bg-card px-4 py-3 active:bg-card-soft"
       aria-label={t('Ton bilan est prêt : {month}', { month: monthLabel(month, locale()) })}
     >
       <div className="min-w-0 flex-1">
