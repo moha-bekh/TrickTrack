@@ -31,7 +31,8 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     el.appendChild(renderer.domElement);
-    renderer.domElement.style.touchAction = 'pan-y';
+    // Le doigt sur la scène la fait tourner : pas de défilement de la page depuis le canvas.
+    renderer.domElement.style.touchAction = 'none';
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     const scene = new THREE.Scene();
@@ -58,9 +59,11 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     resize();
 
     // Vue orientable : glisser tourne autour de la planche, verticalement change la hauteur.
+    const c = renderer.domElement;
     let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
     const down = (e: PointerEvent) => {
       drag = { x: e.clientX, y: e.clientY, yaw: state.current.yaw, pitch: state.current.pitch };
+      c.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
       if (!drag) return;
@@ -68,7 +71,9 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       state.current.pitch = Math.min(1.2, Math.max(0.05, drag.pitch + (e.clientY - drag.y) * 0.006));
     };
     const up = () => (drag = null);
-    const c = renderer.domElement;
+    // Filet de sécurité pour WebKit : bloque le défilement natif quand le geste part du canvas.
+    const block = (e: TouchEvent) => e.preventDefault();
+    c.addEventListener('touchmove', block, { passive: false });
     c.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -102,6 +107,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      c.removeEventListener('touchmove', block);
       c.removeEventListener('pointerdown', down);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
