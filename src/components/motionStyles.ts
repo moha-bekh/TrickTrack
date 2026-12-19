@@ -14,6 +14,7 @@ import {
   CURB_W,
   CURB_Z,
   DECK_THICK,
+  GROUND_PER_CYCLE,
   KICK_SLOPE,
   KICK_START,
   RAMP_DECK,
@@ -172,7 +173,8 @@ function buildBoard(look: BoardLook): THREE.Group {
 
 /* ── Sol et ombres ───────────────────────────────────────────────────── */
 
-const JOINT_GAP = 1.1;
+/** Un cycle déplace le sol de deux joints (voir GROUND_PER_CYCLE). */
+const JOINT_GAP = GROUND_PER_CYCLE / 2;
 const JOINTS = 9;
 
 /** Lignes perpendiculaires au déplacement, qui défilent. */

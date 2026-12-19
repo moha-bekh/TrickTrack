@@ -9,7 +9,7 @@
 import type { Stance } from './types';
 
 export interface Motion {
-  /** Tours autour de l'axe long : + kickflip, − heelflip. */
+  /** Tours autour de l'axe long : + kickflip (le bord côté orteils monte, la planche roule vers les talons), − heelflip. */
   flip?: number;
   /** Rotation à plat, en degrés : − backside, + frontside. Pour un pivot : angle de chaque pivot. */
   shove?: number;
@@ -127,6 +127,9 @@ export function lowestContact(pitch: number): number {
 
 /* ── Cycle ───────────────────────────────────────────────────────────── */
 
+/** Défilement du sol par cycle (les joints du rendu en dépendent) : un pied posé par terre recule d'autant. */
+export const GROUND_PER_CYCLE = 2.2;
+
 /** Durée d'un cycle complet à vitesse 1 (s) : élan, pop, vol, réception, roulage. */
 export const MOTION_CYCLE = 1.9;
 /** Distance parcourue par cycle (défilement du sol). */
@@ -171,6 +174,12 @@ const deg = (d: number) => (d * Math.PI) / 180;
 /** Body varial : le rider quitte la planche, tourne, retombe. */
 const BODY_UP = 0.3;
 const BODY_DOWN = 0.62;
+/** Caveman : saut du rider, puis réception sur la planche lâchée sous lui. */
+const CAVE_JUMP = 0.2;
+const CAVE_LAND = 0.52;
+/** Boneless : pied avant posé au sol, puis remonté sur la planche en l'air. */
+const BONE_PLANT = 0.2;
+const BONE_LIFT = 0.36;
 
 export interface Pose {
   /** Hauteur du centre du plateau au-dessus du sol. */
@@ -301,14 +310,16 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
       return flat(pitch, { travel: dir * MOTION_ROLL * TAILSTOP_TRAVEL(t) });
     }
     case 'caveman': {
-      // Planche tenue à la main (nose en l'air, penchée), lâchée sous les pieds, puis on roule.
+      // Planche tenue à la main côté talons (nose en l'air, grip vers le rider), lâchée sous les pieds, puis on roule.
       const fall = smooth((t - 0.28) / 0.17);
       const held = 1 - fall;
       const drop = clamp01((t - 0.28) / 0.17);
       const y = Math.max(RIDE_HEIGHT, lerp(0.95 + 0.03 * Math.sin(t * 14), RIDE_HEIGHT, drop * drop));
       // Fondu : la planche réapparaît dans les mains au cycle suivant.
       const fade = smooth(t / 0.06) * (1 - smooth((t - 0.9) / 0.08));
-      return { ...base, y, pitch: popSign * 0.5 * held, flip: 0.4 * held, z: 0.35 * held, lift: y - RIDE_HEIGHT, fade };
+      // Le rider est debout, saute, et ne roule qu'une fois retombé sur la planche.
+      const roll = dir * MOTION_ROLL * Math.max(0, t - CAVE_LAND) * (1 + CAVE_LAND);
+      return { ...base, travel: roll, y, pitch: popSign * 0.5 * held, flip: -0.45 * held, z: -0.42 * held, lift: y - RIDE_HEIGHT, fade };
     }
     case 'grind':
     case 'slide': {
@@ -350,7 +361,8 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
     ...base,
     y,
     pitch: j.pitch * under,
-    flip: (motion.flip ?? 0) * 2 * Math.PI * spin * under,
+    // Rotation autour de +x négative : le grip part côté talons (−z), comme sur un kickflip.
+    flip: -(motion.flip ?? 0) * 2 * Math.PI * spin * under,
     shove,
     rider,
     lift: y - RIDE_HEIGHT,
@@ -520,16 +532,12 @@ const FRONT_X = 0.24;
 const BACK_TURN = 0.18;
 const FRONT_TURN = 0.55;
 
-/** Tricks où la planche part en l'air sans le rider (on voit ses pieds) ; sinon, pas de pieds. */
-export const hasFeet = (m: Motion) => m.kind !== 'caveman' && !m.grab;
-
 /**
  * Pieds arrière et avant à l'instant u. Nollie : les rôles s'inversent sur la longueur (pop du pied avant sur le nose).
  * Le pied qui glisse remonte vers le bout opposé au pop pendant la montée, comme sur une vraie planche.
  */
-export function feetPose(motion: Motion, u: number, stance: Stance = 'regular'): { back: Foot; front: Foot } | null {
+export function feetPose(motion: Motion, u: number, stance: Stance = 'regular'): { back: Foot; front: Foot } {
   // back : le pied qui pop (sur le tail ; sur le nose en nollie). front : celui qui glisse et guide la planche.
-  if (!hasFeet(motion)) return null;
   const t = ((u % 1) + 1) % 1;
   const ends = stance === 'nollie' ? -1 : 1;
   const back: Foot = { x: BACK_X, z: 0, turn: BACK_TURN, off: 0, rise: 0 };
@@ -551,6 +559,49 @@ export function feetPose(motion: Motion, u: number, stance: Stance = 'regular'):
     return done();
   }
   if (motion.kind === 'pivot' || motion.kind === 'tictac' || motion.kind === 'tailstop' || usesRamp(motion)) return done();
+  /**
+   * Pied hors de la planche, placé dans le décor : (x, z) au sol, `h` au-dessus du sol.
+   * Converti dans le repère du pied décollé (centré sur la planche, sans sa bascule).
+   */
+  const board = boardPose(motion, u, stance);
+  const place = (f: Foot, x: number, z: number, h: number) => {
+    f.x = x - board.x;
+    f.z = z - board.z;
+    f.rise = h - board.y - DECK_THICK / 2 - kick(f.x);
+  };
+
+  if (motion.kind === 'caveman') {
+    // Debout par terre, planche à la main ; il saute, la lâche sous lui et retombe dessus (pieds au-dessus des vis).
+    back.x = -0.45;
+    front.x = 0.3;
+    const top = RIDE_HEIGHT + DECK_THICK / 2;
+    const k = clamp01((t - CAVE_JUMP) / (CAVE_LAND - CAVE_JUMP));
+    const h = lerp(0, top, smooth(k)) + 0.5 * Math.sin(Math.PI * k);
+    for (const f of [back, front]) {
+      f.off = 1 - smooth((t - CAVE_LAND) / 0.04);
+      place(f, f.x, 0, h);
+    }
+    return done();
+  }
+  if (motion.grab) {
+    // Boneless : le pied avant descend se poser par terre côté orteils, le rider saute dessus en attrapant la planche,
+    // le pied revient sur la planche en l'air, réception à deux pieds. Le pied posé recule avec le sol.
+    const gx = 0.3;
+    const gz = 0.5;
+    const drift = (k: number) => -GROUND_PER_CYCLE * Math.max(0, Math.min(t, BONE_LIFT) - k);
+    const out = smooth((t - 0.08) / (BONE_PLANT - 0.08));
+    const home = smooth((t - BONE_LIFT) / 0.2);
+    front.off = smooth((t - 0.06) / 0.03) * (1 - smooth((t - 0.58) / 0.06));
+    const sx = gx + drift(BONE_PLANT);
+    const step = 0.14 * Math.sin(Math.PI * out);
+    // Du dessus du plateau jusqu'au sol, puis retour au-dessus des vis (repère du pied décollé).
+    place(front, lerp(FRONT_X, sx, out), lerp(0, gz, out), lerp(board.y + DECK_THICK / 2, 0, out) + step);
+    front.x = lerp(front.x, FRONT_X, home);
+    front.z = lerp(front.z, 0, home);
+    front.rise = lerp(front.rise, 0, home) + 0.2 * Math.sin(Math.PI * home);
+    front.turn = lerp(FRONT_TURN, 0.2, out * (1 - home));
+    return done();
+  }
   if (motion.kind === 'bodyvarial') {
     // Les deux pieds quittent la planche ensemble ; le rider tourne au-dessus (voir Pose.rider).
     const off = bump(t, BODY_UP - 0.02, BODY_DOWN, 0.04);

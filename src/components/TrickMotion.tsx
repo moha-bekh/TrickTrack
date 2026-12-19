@@ -133,8 +133,6 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       const k = Math.round((p.rider - p.shove) / Math.PI) * Math.PI;
       turned.makeRotationY(k);
       look.shoes.forEach((sh, i) => {
-        sh.visible = !!feet;
-        if (!feet) return;
         const f = i === 0 ? feet.back : feet.front;
         const local = footMatrix(f);
         look.board.updateMatrix();

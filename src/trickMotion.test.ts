@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COPING_Y, CURB_H, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, feetPose, groundedHeight, hasMotion, lowestContact, mirrored } from './trickMotion';
+import { COPING_Y, CURB_H, DECK_THICK, kick, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, feetPose, groundedHeight, hasMotion, lowestContact, mirrored } from './trickMotion';
 
 const full = (rad: number) => rad / (2 * Math.PI);
 const TAIL = 0;
@@ -23,9 +23,9 @@ describe('mouvement des tricks', () => {
   });
 
   it('un kickflip fait un tour complet, un heelflip un tour dans l’autre sens', () => {
-    expect(full(boardPose(MOTIONS.kickflip, 0.7).flip)).toBeCloseTo(1);
-    expect(full(boardPose(MOTIONS.heelflip, 0.7).flip)).toBeCloseTo(-1);
-    expect(boardPose(MOTIONS.ollie, 0.7).flip).toBe(0);
+    expect(full(boardPose(MOTIONS.kickflip, 0.7).flip)).toBeCloseTo(-1);
+    expect(full(boardPose(MOTIONS.heelflip, 0.7).flip)).toBeCloseTo(1);
+    expect(boardPose(MOTIONS.ollie, 0.7).flip).toBeCloseTo(0);
   });
 
   it('shove-its et 180 : demi-tour ou tour complet à plat, dans le bon sens', () => {
@@ -34,7 +34,7 @@ describe('mouvement des tricks', () => {
     expect(boardPose(MOTIONS['360-shove-it'], 0.7).shove).toBeCloseTo(-2 * Math.PI);
     const v = boardPose(MOTIONS['varial-flip'], 0.7);
     expect(v.shove).toBeCloseTo(-Math.PI);
-    expect(full(v.flip)).toBeCloseTo(1);
+    expect(full(v.flip)).toBeCloseTo(-1);
   });
 
   it('un 180 tourne pendant tout le vol, un shove-it d’un coup', () => {
@@ -79,8 +79,21 @@ describe('mouvement des tricks', () => {
     expect(feetPose(MOTIONS.ollie, 0.1, 'nollie')!.back.x).toBeGreaterThan(0.5);
   });
 
-  it('pas de pieds quand la planche est tenue à la main', () => {
-    expect(feetPose(MOTIONS.caveman, 0.5)).toBeNull();
+  it('caveman : debout par terre, saute, retombe sur la planche ; boneless : pied avant posé au sol', () => {
+    const onGround = (id: string, u: number, f: 'back' | 'front') => {
+      const p = boardPose(MOTIONS[id], u);
+      const foot = feetPose(MOTIONS[id], u)[f];
+      return foot.rise + p.y + DECK_THICK / 2 + kick(foot.x);
+    };
+    expect(onGround('caveman', 0.1, 'back')).toBeCloseTo(0);
+    expect(onGround('caveman', 0.36, 'back')).toBeGreaterThan(0.4);
+    expect(feetPose(MOTIONS.caveman, 0.7).back.off).toBe(0);
+    const plant = feetPose(MOTIONS.boneless, 0.28).front;
+    expect(plant.off).toBe(1);
+    expect(plant.z).toBeGreaterThan(0.4); // à côté de la planche, côté orteils
+    expect(onGround('boneless', 0.28, 'front')).toBeCloseTo(0);
+    expect(feetPose(MOTIONS.boneless, 0.28).back.off).toBe(0); // le pied arrière reste sur le tail
+    expect(feetPose(MOTIONS.boneless, 0.75).front.off).toBe(0);
   });
 
   it('ne connaît que les tricks de la table', () => {
