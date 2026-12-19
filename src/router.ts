@@ -23,3 +23,6 @@ export const back = (fallback = '/') => {
   if (history.length > 1) history.back();
   else go(fallback);
 };
+
+/** Change de page sans ajouter d'entrée à l'historique : le retour sort de la page, pas de la variante. */
+export const replace = (path: string) => location.replace(`#${path}`);

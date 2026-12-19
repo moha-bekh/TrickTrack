@@ -471,19 +471,38 @@ export function buildMotionScene(scene: THREE.Scene, set: Decor = 'flat'): Motio
   else root.add(ground, shadow);
   scene.add(root);
 
-  // Muret : un long bloc parallèle à la trajectoire, avec ses propres joints qui défilent.
+  // Muret : un bloc de béton parallèle à la trajectoire, cornières en métal sur les arêtes du dessus,
+  // joints de coulage sur les flancs (ils défilent avec le sol). Rien du motif du sol : on lit un objet posé dessus.
   let curbJoints: THREE.Group | null = null;
   if (curb) {
-    // Aplats (dessus clair, faces plus soutenues) : le volume se lit sans dépendre de la lumière.
+    // Aplats (dessus clair, flancs plus soutenus) : le volume se lit sans dépendre de la lumière.
     const side = basic(0xb3a0ff);
-    const top = basic(SOFT);
+    const top = basic(0xeee8ff);
     const block = new THREE.Mesh(new THREE.BoxGeometry(9, CURB_H, CURB_W), [side, side, top, side, side, side]);
     block.position.set(0, CURB_H / 2, CURB_Z);
     const edges = new THREE.LineSegments(new THREE.EdgesGeometry(block.geometry), new THREE.LineBasicMaterial({ color: LINE }));
     edges.position.copy(block.position);
-    curbJoints = jointLines(LINE, 0.03, CURB_W);
-    curbJoints.position.set(0, CURB_H + 0.001, CURB_Z);
-    root.add(block, edges, curbJoints);
+    // Cornière : une baguette de métal sur chaque arête du dessus (c'est elle qui prend les grinds).
+    const metal = std(0xc9cbd6, { metalness: 0.6, roughness: 0.35 });
+    const angles = [-1, 1].map((sg) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(9, 0.035, 0.035), metal);
+      m.position.set(0, CURB_H - 0.0165, CURB_Z + sg * (CURB_W / 2 - 0.0165));
+      m.scale.set(1, 1.02, 1.02); // dépasse à peine du béton : pas de scintillement
+      return m;
+    });
+    curbJoints = new THREE.Group();
+    const seam = basic(LINE);
+    for (let i = 0; i < JOINTS; i++) {
+      const g = new THREE.Group();
+      for (const sg of [-1, 1]) {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.025, CURB_H - 0.04), seam);
+        line.position.set(0, (CURB_H - 0.04) / 2, sg * (CURB_W / 2 + 0.002));
+        g.add(line);
+      }
+      curbJoints.add(g);
+    }
+    curbJoints.position.z = CURB_Z;
+    root.add(block, edges, ...angles, curbJoints);
   }
 
   return {

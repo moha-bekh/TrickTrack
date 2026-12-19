@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COPING_Y, CURB_H, DECK_THICK, kick, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, feetPose, groundedHeight, hasMotion, lowestContact, mirrored } from './trickMotion';
+import { COPING_Y, GRIND_Y, GRIND_Z, CURB_H, DECK_THICK, kick, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, feetPose, groundedHeight, hasMotion, lowestContact, mirrored } from './trickMotion';
 
 const full = (rad: number) => rad / (2 * Math.PI);
 const TAIL = 0;
@@ -129,8 +129,11 @@ describe('mouvement des tricks', () => {
 
   it('50-50 : sur les trucks, en haut du muret, puis retour au sol', () => {
     const on = boardPose(MOTIONS['50-50-grind'], 0.55);
-    expect(on.y).toBeCloseTo(CURB_H + RIDE_HEIGHT);
-    expect(on.z).toBeCloseTo(CURB_Z);
+    // Sur l'arête : corps de trucks au niveau du dessus, roues extérieures dans le vide.
+    expect(on.y).toBeCloseTo(GRIND_Y);
+    expect(on.z).toBeCloseTo(GRIND_Z);
+    expect(on.z).toBeLessThan(CURB_Z);
+    expect(on.flip).toBeLessThan(0);
     expect(on.floor).toBe(CURB_H);
     const off = boardPose(MOTIONS['50-50-grind'], 0.95);
     expect(off.y).toBeCloseTo(RIDE_HEIGHT);

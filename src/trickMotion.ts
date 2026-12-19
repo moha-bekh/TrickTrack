@@ -135,10 +135,12 @@ export const MOTION_CYCLE = 1.9;
 /** Distance parcourue par cycle (défilement du sol). */
 export const MOTION_ROLL = 1.4;
 
-/** Muret (curb) des grinds et slides : parallèle à la trajectoire, côté orteils. */
-export const CURB_Z = 0.85;
+/** Muret (curb) des grinds et slides : bloc de béton de 12 × 16 cm, cornière en métal sur l'arête, côté orteils. */
+export const CURB_Z = 0.8;
 export const CURB_H = 0.3;
-export const CURB_W = 0.5;
+export const CURB_W = 0.4;
+/** Arête du muret côté planche : le 50-50 s'y fait. */
+export const CURB_EDGE = CURB_Z - CURB_W / 2;
 export const usesCurb = (m: Motion) => m.kind === 'grind' || m.kind === 'slide';
 /** Un trick de rampe dure plus longtemps qu'un trick à plat (montée, figure, descente). */
 export const cycleLength = (m: Motion) => MOTION_CYCLE * (usesRamp(m) ? 2.2 : 1);
@@ -159,6 +161,13 @@ const SAG = RAMP_R - Math.sqrt(RAMP_R ** 2 - TRUCK_X ** 2);
 const ROCK_PITCH = 0.27;
 /** Dessous du corps de truck, depuis le centre du plateau (stall : il repose sur le coping). */
 const HANGER_BOTTOM = -RIDE_HEIGHT + WHEEL_R - 0.02;
+/**
+ * 50-50 : les corps de trucks frottent sur l'arête, roues intérieures au-dessus du muret, roues extérieures dans le vide.
+ * La planche penche vers l'extérieur juste assez pour que les roues intérieures passent au-dessus du dessus.
+ */
+const GRIND_LEAN = -Math.atan((WHEEL_R - 0.02) / WHEEL_Z);
+export const GRIND_Z = CURB_EDGE - HANGER_BOTTOM * Math.sin(GRIND_LEAN);
+export const GRIND_Y = CURB_H - HANGER_BOTTOM * Math.cos(GRIND_LEAN);
 
 const POP = 0.3; // le tail frappe le sol
 const LAND = 0.68; // retour au sol
@@ -324,20 +333,23 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
     case 'grind':
     case 'slide': {
       // Ollie sur le muret, glisse dessus, puis redescend du même côté.
+      // 50-50 : sur l'arête, trucks dessus. Boardslide : en travers, le plateau sur le dessus, un truck de chaque côté.
       const slide = motion.kind === 'slide';
-      const on = slide ? CURB_H + DECK_THICK / 2 : CURB_H + RIDE_HEIGHT;
+      const on = slide ? CURB_H + DECK_THICK / 2 : GRIND_Y;
+      const zOn = slide ? CURB_Z : GRIND_Z;
+      const lean = slide ? 0 : GRIND_LEAN;
       const turn = deg(motion.shove ?? 0);
+      const pose = (j: { k: number; y: number }, k: number, pitch: number, onCurb: boolean): Pose => {
+        const floor = onCurb ? CURB_H : 0;
+        const y = Math.max(j.y, onCurb ? on : groundedHeight(pitch));
+        return { ...base, y, pitch, flip: lean * k, shove: turn * k, rider: turn * k, z: zOn * k, floor, lift: y - floor - RIDE_HEIGHT };
+      };
       if (t < 0.6) {
         const j = hop(t, 0.22, 0.42, RIDE_HEIGHT, on, 0.55, popSign);
-        const floor = j.k > 0.5 ? CURB_H : 0;
-        const y = Math.max(j.y, floor + (floor ? (slide ? DECK_THICK / 2 : RIDE_HEIGHT) : groundedHeight(j.pitch)));
-        return { ...base, y, pitch: j.pitch, shove: turn * j.k, rider: turn * j.k, z: CURB_Z * j.k, floor, lift: y - floor - RIDE_HEIGHT };
+        return pose(j, j.k, j.pitch, j.k > 0.5);
       }
       const j = hop(t, 0.7, 0.86, on, RIDE_HEIGHT, 0.3, popSign, slide);
-      const floor = j.k < 0.5 ? CURB_H : 0;
-      const pitch = slide ? 0 : j.pitch;
-      const y = Math.max(j.y, floor ? floor + (slide ? DECK_THICK / 2 : groundedHeight(pitch)) : groundedHeight(pitch));
-      return { ...base, y, pitch, shove: turn * (1 - j.k), rider: turn * (1 - j.k), z: CURB_Z * (1 - j.k), floor, lift: y - floor - RIDE_HEIGHT };
+      return pose(j, 1 - j.k, slide ? 0 : j.pitch, j.k < 0.5);
     }
     case 'bodyvarial': {
       // La planche roule, le rider saute et fait un demi-tour au-dessus d'elle : il retombe dans l'autre sens.
@@ -478,6 +490,7 @@ function rampPose(motion: Motion, u: number, stance: Stance): Pose {
     }
   }
 
+  p = settle(p);
   // Cycle suivant sur l'autre mur : toute la scène tournée d'un demi-tour (ou plusieurs).
   const r = total * cycle;
   if (r) {
@@ -485,6 +498,74 @@ function rampPose(motion: Motion, u: number, stance: Stance): Pose {
     p = { ...p, x: p.x * c, z: p.z * c, slope: p.slope * c, shove: p.shove + r, rider: p.rider + r };
   }
   return p;
+}
+
+/* ── Contact avec la rampe ───────────────────────────────────────────── */
+
+/** Points de la planche qui peuvent toucher : dessous du plateau (bords et milieu), tour des roues. */
+const SAMPLES: [number, number, number][] = [];
+for (let i = 0; i <= 20; i++) {
+  const x = -BOARD_HALF * 0.98 + (1.96 * BOARD_HALF * i) / 20;
+  for (const z of [-0.8, 0, 0.8]) SAMPLES.push([x, kick(x) - DECK_THICK / 2, (z * BOARD_WIDTH) / 2]);
+}
+for (const x of [-TRUCK_X, TRUCK_X])
+  for (const z of [-WHEEL_Z, WHEEL_Z])
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * 2 * Math.PI;
+      SAMPLES.push([x + WHEEL_R * Math.cos(a), -RIDE_HEIGHT + WHEEL_R + WHEEL_R * Math.sin(a), z]);
+    }
+
+/** Point de la planche (repère planche) dans le décor, sans la translation : flip, bascule, shove, puis pente. */
+function orient(p: Pose, [x0, y0, z0]: [number, number, number]): [number, number] {
+  let [x, y, z] = [x0, y0, z0];
+  let c = Math.cos(p.flip);
+  let s = Math.sin(p.flip);
+  [y, z] = [y * c - z * s, y * s + z * c];
+  c = Math.cos(p.pitch);
+  s = Math.sin(p.pitch);
+  [x, y] = [x * c - y * s, x * s + y * c];
+  c = Math.cos(p.shove);
+  s = Math.sin(p.shove);
+  x = x * c + z * s;
+  c = Math.cos(p.slope);
+  s = Math.sin(p.slope);
+  return [x * c - y * s, x * s + y * c];
+}
+
+/** Profondeur d'un point dans la rampe (fond, courbes, decks, copings) ; 0 s'il est dehors. */
+function rampDepth(px: number, py: number): number {
+  const x = Math.abs(px);
+  let d = Math.max(0, COPING_R - Math.hypot(x - COPING_X, py - COPING_Y));
+  if (py < 0 && x < RAMP_FLAT + RAMP_R) d = Math.max(d, -py);
+  if (x > RAMP_FLAT && x < RAMP_FLAT + RAMP_R && py >= 0 && py < RAMP_R) d = Math.max(d, Math.hypot(x - RAMP_FLAT, py - RAMP_R) - RAMP_R);
+  if (x >= RAMP_FLAT + RAMP_R && py < RAMP_R) d = Math.max(d, Math.min(RAMP_R - py, x - (RAMP_FLAT + RAMP_R)));
+  return d;
+}
+
+/**
+ * Sort la planche de la rampe si un de ses points y est entré : on la soulève le long de sa propre normale
+ * (perpendiculaire au plateau), juste assez. C'est ce qui se passe en vrai : les roues se posent sur la surface,
+ * la planche passe par-dessus le coping au lieu de le traverser.
+ */
+function settle(p: Pose): Pose {
+  const pts = SAMPLES.map((pt) => orient(p, pt));
+  const [ux, uy] = orient(p, [0, 1, 0]);
+  const deepest = (k: number) => {
+    let d = 0;
+    for (const [px, py] of pts) d = Math.max(d, rampDepth(px + p.x + ux * k, py + p.y + uy * k));
+    return d;
+  };
+  const OK = 0.002;
+  if (deepest(0) < OK) return p;
+  let lo = 0;
+  let hi = 0.04;
+  while (deepest(hi) >= OK && hi < 2) [lo, hi] = [hi, hi + 0.04];
+  for (let i = 0; i < 7; i++) {
+    const mid = (lo + hi) / 2;
+    if (deepest(mid) < OK) hi = mid;
+    else lo = mid;
+  }
+  return { ...p, x: p.x + ux * hi, y: p.y + uy * hi };
 }
 
 /** Drop in, au départ : heading demi-tour (nose vers la rampe), bout du tail posé sur le deck juste derrière le coping. */

@@ -10,7 +10,7 @@ import { certifies } from '../certify';
 import { useCertified, useClips, useFocus, usePairView, useTricks } from '../hooks';
 import { CLIP_WARNING_BYTES, MAX_FOCUS, SOLID_THRESHOLD } from '../rules';
 import { locale, t, tn } from '../i18n';
-import { go } from '../router';
+import { go, replace } from '../router';
 import { formatScore, pairKey } from '../stats';
 import { MOTIONS } from '../trickMotion';
 import { BELT_LABEL, CATEGORY_LABEL, STANCES, STANCE_LABEL, type Clip, type Stance } from '../types';
@@ -52,7 +52,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
               role="tab"
               aria-selected={on}
               disabled={!ok}
-              onClick={() => go(`/trick/${trickId}/${s}`)}
+              onClick={() => replace(`/trick/${trickId}/${s}`)}
               className={cx('relative h-14 text-sm font-bold uppercase', on ? 'text-ink' : 'text-ink-soft', !ok && 'hatch opacity-40')}
             >
               {STANCE_LABEL[s]}

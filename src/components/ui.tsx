@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { STATUS_LABEL, type Status } from '../rules';
 import { back, go } from '../router';
+import { useSwipeBack } from '../swipeBack';
 import { locale, t as tr } from '../i18n';
 import { Icon } from './icons';
 import type { PinResult } from '../focus';
@@ -155,6 +156,8 @@ export function Card({ children, className }: { children: ReactNode; className?:
 
 /** En-tête d'écran : titre, puis une ligne de contexte facultative en dessous (jamais d'étiquette au-dessus). */
 export function TopBar({ title, meta, backTo, right }: { title: string; meta?: ReactNode; backTo?: string | true; right?: ReactNode }) {
+  // Une page avec retour se quitte aussi en glissant depuis le bord gauche.
+  useSwipeBack(backTo ? () => (backTo === true ? back() : go(backTo)) : null);
   return (
     <header className="pt-safe sticky top-0 z-20 bg-page/95 backdrop-blur">
       <div className="flex min-h-16 items-center gap-2 px-3">

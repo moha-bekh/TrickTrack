@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { locale, t } from '../i18n';
 import { COMPARE_SPEEDS } from '../rules';
 import { DEVICE_KEYS, useDevice } from '../device';
+import { EDGE_SWIPE } from '../swipeBack';
 import { MOTION_ROLL, boardPose, cycleLength, feetPose, mirrored, usesCurb, usesRamp, type Motion, type Pose } from '../trickMotion';
 import type { Stance } from '../types';
 import { Icon } from './icons';
@@ -22,7 +23,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
   const host = useRef<HTMLDivElement>(null);
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [playing, setPlaying] = useState(!reduced);
-  const [speed, setSpeed] = useState<Speed>(0.5);
+  const [speed, setSpeed] = useState<Speed>(1); // on voit d’abord le trick en vrai, puis on ralentit pour le décortiquer
   const [foot, setFoot] = useDevice<Foot>(DEVICE_KEYS.foot, 'regular');
   const mirror = mirrored(foot === 'goofy', stance);
   const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, ready: false, mirror });
@@ -71,6 +72,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     const c = renderer.domElement;
     let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
     const down = (e: PointerEvent) => {
+      if (e.clientX <= EDGE_SWIPE) return; // geste de retour, pas de rotation
       drag = { x: e.clientX, y: e.clientY, yaw: state.current.yaw, pitch: state.current.pitch };
       c.setPointerCapture(e.pointerId);
     };
