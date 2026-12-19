@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURB_H, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, groundedHeight, hasMotion, lowestContact } from './trickMotion';
+import { CURB_H, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, feetPose, groundedHeight, hasMotion, lowestContact, mirrored } from './trickMotion';
 
 const full = (rad: number) => rad / (2 * Math.PI);
 const TAIL = 0;
@@ -55,9 +55,32 @@ describe('mouvement des tricks', () => {
     expect(boardPose(MOTIONS.ollie, 0.49).lift).toBeGreaterThan(boardPose(MOTIONS.ollie, 0.36).lift);
   });
 
-  it('roule tail devant en fakie et en switch', () => {
+  it('roule tail devant en fakie, nose devant en switch (rider en miroir)', () => {
     expect(boardPose(MOTIONS.ollie, 0.5).travel).toBeGreaterThan(0);
     expect(boardPose(MOTIONS.ollie, 0.5, 'fakie').travel).toBeLessThan(0);
+    expect(boardPose(MOTIONS.ollie, 0.5, 'switch').travel).toBeGreaterThan(0);
+    expect(mirrored(false, 'switch')).toBe(true);
+    expect(mirrored(true, 'switch')).toBe(false);
+    expect(mirrored(true, 'regular')).toBe(true);
+  });
+
+  it('pieds : restent sur la planche en ollie, la quittent pendant un kickflip', () => {
+    expect(feetPose(MOTIONS.ollie, 0.45)!.back.off).toBe(0);
+    const kf = feetPose(MOTIONS.kickflip, 0.45)!;
+    expect(kf.back.off).toBeCloseTo(1);
+    expect(feetPose(MOTIONS.kickflip, 0.75)!.front.off).toBe(0); // reposés à la réception
+    // Kickflip côté talons, heelflip côté orteils.
+    expect(feetPose(MOTIONS.kickflip, 0.33)!.front.z).toBeLessThan(0);
+    expect(feetPose(MOTIONS.heelflip, 0.33)!.front.z).toBeGreaterThan(0);
+  });
+
+  it('pieds : en nollie, le pied avant est sur le nose', () => {
+    expect(feetPose(MOTIONS.ollie, 0.1)!.back.x).toBeLessThan(-0.5);
+    expect(feetPose(MOTIONS.ollie, 0.1, 'nollie')!.back.x).toBeGreaterThan(0.5);
+  });
+
+  it('pas de pieds quand la planche est tenue à la main', () => {
+    expect(feetPose(MOTIONS.caveman, 0.5)).toBeNull();
   });
 
   it('ne connaît que les tricks de la table', () => {

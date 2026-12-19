@@ -25,6 +25,8 @@ export const DEVICE_KEYS = {
   lang: 'tt.lang',
   /** Rappels de session (jours, heure, activés). */
   reminder: 'tt.reminder',
+  /** Pied avant du rider : regular (gauche) ou goofy (droit). */
+  foot: 'tt.foot',
 } as const;
 export type DeviceKey = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS];
 

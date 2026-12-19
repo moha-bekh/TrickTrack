@@ -198,13 +198,15 @@ const TICS: [number, number, number, number][] = [
 
 /**
  * Pose de la planche à l'instant `u` du cycle (0 ≤ u < 1).
- * Nollie : le pop se fait sur le nose (bascule inversée). Fakie et switch : la planche roule tail devant.
+ * Nollie : le pop se fait sur le nose (bascule inversée). Fakie : la planche roule tail devant.
+ * Switch : même planche qu'en regular, rider en miroir (voir mirrored).
  */
 export function boardPose(motion: Motion, u: number, stance: Stance = 'regular'): Pose {
   const t = ((u % 1) + 1) % 1;
   const cycle = Math.floor(u);
   const popSign = stance === 'nollie' ? -1 : 1;
-  const dir = stance === 'fakie' || stance === 'switch' ? -1 : 1;
+  // Fakie : la planche recule, tail devant. Switch : elle avance nose devant, c'est le rider qui est inversé (miroir).
+  const dir = stance === 'fakie' ? -1 : 1;
   const travel = dir * MOTION_ROLL * t;
   const base = { flip: 0, shove: 0, travel, x: 0, z: 0, floor: 0 };
   const flat = (pitch: number, extra: Partial<Pose> = {}): Pose => {
@@ -280,4 +282,105 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
     shove: deg(motion.shove ?? 0) * spin,
     lift: y - RIDE_HEIGHT,
   };
+}
+
+/* ── Pieds ───────────────────────────────────────────────────────────── */
+
+/**
+ * Le rendu est-il en miroir ? Un goofy est le reflet d'un regular (pied droit devant) ;
+ * en switch, on ride dans la position inverse de la sienne.
+ */
+export const mirrored = (goofy: boolean, stance: Stance) => goofy !== (stance === 'switch');
+
+/** Placement d'un pied : sur le plateau (repère de la planche), ou décollé au-dessus. */
+export interface Foot {
+  /** Position sur la planche : x le long (nose +), z en travers (orteils +). */
+  x: number;
+  z: number;
+  /** Orientation de la chaussure, en radians, autour de la verticale : 0 = orteils côté orteils. */
+  turn: number;
+  /**
+   * 0 : posé sur la planche, suit tous ses mouvements. 1 : décollé (la planche tourne seule sous lui),
+   * il suit une planche fictive restée à plat et dans l'axe.
+   */
+  off: number;
+  /** Hauteur au-dessus du plateau quand le pied est décollé. */
+  rise: number;
+}
+
+/** Le tail, sous le pied arrière, et les vis avant, sous le pied avant. */
+const BACK_X = -0.74;
+const FRONT_X = 0.24;
+/** Pied arrière presque en travers, pied avant tourné vers le nose. */
+const BACK_TURN = 0.18;
+const FRONT_TURN = 0.55;
+
+/** Tricks où la planche part en l'air sans le rider (on voit ses pieds) ; sinon, pas de pieds. */
+export const hasFeet = (m: Motion) => m.kind !== 'caveman' && !m.grab;
+
+/**
+ * Pieds arrière et avant à l'instant u. Nollie : les rôles s'inversent sur la longueur (pop du pied avant sur le nose).
+ * Le pied qui glisse remonte vers le bout opposé au pop pendant la montée, comme sur une vraie planche.
+ */
+export function feetPose(motion: Motion, u: number, stance: Stance = 'regular'): { back: Foot; front: Foot } | null {
+  // back : le pied qui pop (sur le tail ; sur le nose en nollie). front : celui qui glisse et guide la planche.
+  if (!hasFeet(motion)) return null;
+  const t = ((u % 1) + 1) % 1;
+  const ends = stance === 'nollie' ? -1 : 1;
+  const back: Foot = { x: BACK_X, z: 0, turn: BACK_TURN, off: 0, rise: 0 };
+  const front: Foot = { x: FRONT_X, z: 0, turn: FRONT_TURN, off: 0, rise: 0 };
+  const done = () => {
+    for (const f of [back, front]) f.x *= ends;
+    if (ends < 0) [back.turn, front.turn] = [-back.turn, -front.turn];
+    return { back, front };
+  };
+
+  if (motion.kind === 'manual') {
+    if (motion.nose) {
+      front.x = 0.66;
+      back.x = -0.1;
+    } else {
+      back.x = -0.6;
+      front.x = 0.12;
+    }
+    return done();
+  }
+  if (motion.kind === 'pivot' || motion.kind === 'tictac' || motion.kind === 'tailstop') return done();
+
+  // Glisse du pied avant pendant la montée d'un saut [pop, land] : vers le nose, puis retour aux vis.
+  const slide = (pop: number, land: number) => {
+    const k = smooth((t - pop) / ((land - pop) * 0.4)) * (1 - smooth((t - (pop + (land - pop) * 0.55)) / ((land - pop) * 0.45)));
+    front.x = lerp(FRONT_X, 0.64, k);
+    front.turn = lerp(FRONT_TURN, 0.95, k);
+  };
+  if (motion.kind === 'grind' || motion.kind === 'slide') {
+    slide(0.22, 0.42);
+    slide(0.7, 0.86);
+    return done();
+  }
+
+  slide(POP, LAND);
+  const flip = motion.flip ?? 0;
+  const shove = motion.shove ?? 0;
+  // Le rider saute au-dessus d'une planche qui tourne sans lui : flip, shove-it (pas le 180, où il tourne avec).
+  if (flip || (shove && !motion.slowSpin)) {
+    const off = smooth((t - (POP + 0.01)) / 0.05) * (1 - smooth((t - (SPIN_END - 0.03)) / 0.06));
+    for (const f of [back, front]) {
+      f.off = off;
+      f.rise = 0.28 * off;
+    }
+    // Kickflip : le pied avant part en diagonale côté talons. Heelflip : côté orteils, avec le talon.
+    if (flip) {
+      const flick = smooth((t - POP) / 0.06) * (1 - smooth((t - (POP + 0.12)) / 0.12));
+      front.z = -Math.sign(flip) * 0.32 * flick;
+      front.x += 0.12 * flick;
+    }
+    // Shove-it : le pied arrière racle le tail vers l'arrière (côté talons en backside, orteils en frontside).
+    if (shove && !flip) {
+      const scoop = smooth((t - (POP - 0.01)) / 0.05) * (1 - smooth((t - (POP + 0.12)) / 0.12));
+      back.z = Math.sign(shove) * 0.26 * scoop;
+      back.x -= 0.1 * scoop;
+    }
+  }
+  return done();
 }

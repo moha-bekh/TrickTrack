@@ -5,23 +5,27 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { t } from '../i18n';
+import { locale, t } from '../i18n';
 import { COMPARE_SPEEDS } from '../rules';
-import { MOTION_CYCLE, MOTION_ROLL, boardPose, usesCurb, type Motion } from '../trickMotion';
+import { DEVICE_KEYS, useDevice } from '../device';
+import { MOTION_CYCLE, MOTION_ROLL, boardPose, feetPose, mirrored, usesCurb, type Motion } from '../trickMotion';
 import type { Stance } from '../types';
 import { Icon } from './icons';
-import { buildMotionScene } from './motionStyles';
+import { buildMotionScene, footMatrix } from './motionStyles';
 import { Section, Segmented } from './ui';
 
 type Speed = (typeof COMPARE_SPEEDS)[number];
-const speedLabel = (s: Speed) => (s === 1 ? '1×' : `${String(s).replace('.', ',')}×`);
+type Foot = 'regular' | 'goofy';
+const speedLabel = (s: Speed) => `${s.toLocaleString(locale())}×`;
 
 export default function TrickMotion({ motion, stance, name }: { motion: Motion; stance: Stance; name: string }) {
   const host = useRef<HTMLDivElement>(null);
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [playing, setPlaying] = useState(!reduced);
   const [speed, setSpeed] = useState<Speed>(0.5);
-  const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, ready: false });
+  const [foot, setFoot] = useDevice<Foot>(DEVICE_KEYS.foot, 'regular');
+  const mirror = mirrored(foot === 'goofy', stance);
+  const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, ready: false, mirror });
   state.current.playing = playing;
   state.current.speed = speed;
 
@@ -39,11 +43,16 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     const look = buildMotionScene(scene, usesCurb(motion));
     const camera = new THREE.PerspectiveCamera(look.camera.fov, 1, 0.1, 50);
     // Angle de vue de départ ; ensuite on garde celui choisi au doigt (changement de position).
+    // En goofy, tout est vu dans un miroir : la scène et l'angle de vue.
+    look.root.scale.z = mirror ? -1 : 1;
     if (!state.current.ready) {
-      state.current.yaw = look.camera.yaw;
+      state.current.yaw = mirror ? Math.PI - look.camera.yaw : look.camera.yaw;
       state.current.pitch = look.camera.pitch;
       state.current.ready = true;
+    } else if (state.current.mirror !== mirror) {
+      state.current.yaw = Math.PI - state.current.yaw;
     }
+    state.current.mirror = mirror;
 
     const resize = () => {
       const w = el.clientWidth;
@@ -85,6 +94,32 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       return p;
     };
 
+    // Pieds : posés, ils suivent la planche ; décollés, une planche fictive restée à plat (le rider saute, elle tourne seule).
+    const onBoard = new THREE.Matrix4();
+    const flat = new THREE.Matrix4();
+    const parts = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()] as const;
+    const one = new THREE.Vector3(1, 1, 1);
+    const still = new THREE.Quaternion();
+    const placeFeet = (p: ReturnType<typeof boardPose>, u: number) => {
+      const feet = feetPose(motion, u, stance);
+      look.shoes.forEach((sh, i) => {
+        sh.visible = !!feet;
+        if (!feet) return;
+        const f = i === 0 ? feet.back : feet.front;
+        const local = footMatrix(f);
+        look.board.updateMatrix();
+        onBoard.multiplyMatrices(look.board.matrix, local);
+        if (f.off > 0) {
+          flat.compose(parts[0].set(p.x, p.y, p.z), still, one).multiply(local);
+          const [pa, qa, sa, pb, qb] = parts;
+          onBoard.decompose(pa, qa, sa);
+          flat.decompose(pb, qb, sa);
+          onBoard.compose(pa.lerp(pb, f.off), qa.slerp(qb, f.off), one);
+        }
+        sh.matrix.copy(onBoard);
+      });
+    };
+
     let last = performance.now();
     let raf = 0;
     const loop = (now: number) => {
@@ -96,6 +131,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
 
       const p = place(look.board, s.u);
       look.update(p, MOTION_ROLL);
+      placeFeet(p, s.u);
 
       const { r, lookY, lookZ } = look.camera;
       camera.position.set(Math.sin(s.yaw) * Math.cos(s.pitch) * r, lookY + Math.sin(s.pitch) * r, lookZ + Math.cos(s.yaw) * Math.cos(s.pitch) * r);
@@ -124,7 +160,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       renderer.dispose();
       c.remove();
     };
-  }, [motion, stance]);
+  }, [motion, stance, mirror]);
 
   return (
     <Section title={t('Le mouvement')}>
@@ -155,7 +191,17 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
           onChange={(v) => setSpeed(Number(v) as Speed)}
         />
       </div>
-      <p className="mt-2 text-sm text-ink-soft">{t('Fais glisser pour tourner autour de la planche. Le rond marque le nose.')}</p>
+      <Segmented
+        className="mt-2"
+        label={t('Ton pied avant')}
+        value={foot}
+        options={[
+          { value: 'regular', label: 'Regular' },
+          { value: 'goofy', label: 'Goofy' },
+        ]}
+        onChange={setFoot}
+      />
+      <p className="mt-2 text-sm text-ink-soft">{t('Regular : pied gauche devant, goofy : pied droit devant. Fais glisser pour tourner autour de la planche ; le rond marque le nose.')}</p>
     </Section>
   );
 }

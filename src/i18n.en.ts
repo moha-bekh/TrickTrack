@@ -449,7 +449,6 @@ export const EN: Record<string, string> = {
   'Le mouvement': 'The motion',
   'Animation de la planche : {name}': 'Board animation: {name}',
   Lecture: 'Play',
-  'Fais glisser pour tourner autour de la planche. Le rond marque le nose.': 'Drag to turn around the board. The dot marks the nose.',
   // Certification
   'certifié en vidéo': 'video-certified',
   Certifié: 'Certified',
@@ -461,4 +460,7 @@ export const EN: Record<string, string> = {
   'Abandonner la session ?': 'Abandon this session?',
   'Abandonner la session ? Son essai sera effacé.': 'Abandon this session? Its attempt will be erased.',
   'Abandonner la session ? Ses {n} essais seront effacés.': 'Abandon this session? Its {n} attempts will be erased.',
+  // Pied avant
+  'Ton pied avant': 'Your front foot',
+  'Regular : pied gauche devant, goofy : pied droit devant. Fais glisser pour tourner autour de la planche ; le rond marque le nose.': 'Regular: left foot forward, goofy: right foot forward. Drag to orbit the board; the dot marks the nose.',
 };

@@ -3,7 +3,7 @@
  * La géométrie de la planche vient de trickMotion.ts.
  */
 import * as THREE from 'three';
-import { BOARD_HALF, BOARD_WIDTH, CURB_H, CURB_W, CURB_Z, DECK_THICK, KICK_START, RIDE_HEIGHT, TRUCK_X, WHEEL_R, kick, type Pose } from '../trickMotion';
+import { BOARD_HALF, BOARD_WIDTH, CURB_H, CURB_W, CURB_Z, DECK_THICK, KICK_SLOPE, KICK_START, RIDE_HEIGHT, TRUCK_X, WHEEL_R, kick, type Foot, type Pose } from '../trickMotion';
 
 const INK = 0x0b0a10;
 const VIOLET = 0xa994ff;
@@ -162,9 +162,42 @@ function blob(inner: string): THREE.Mesh {
 
 /* ── Les styles ──────────────────────────────────────────────────────── */
 
+/* ── Chaussures ──────────────────────────────────────────────────────── */
+
+/** Une chaussure, semelle posée en y = 0, orteils vers +x. Dimensions à l'échelle de la planche (1 = 40 cm). */
+function buildShoe(upper: THREE.Material, sole: THREE.Material, lace: THREE.Material): THREE.Group {
+  const shoe = new THREE.Group();
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.24), sole);
+  s.position.y = 0.025;
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.42, 6, 14), upper);
+  body.rotation.z = Math.PI / 2;
+  body.scale.set(0.8, 1, 1.12);
+  body.position.set(-0.02, 0.12, 0);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.14, 16), upper);
+  collar.position.set(-0.19, 0.2, 0);
+  const laces = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.012, 0.07), lace);
+  laces.position.set(0.04, 0.205, 0);
+  laces.rotation.z = -0.25;
+  shoe.add(s, body, collar, laces);
+  return shoe;
+}
+
+/** Repère d'un pied sur le plateau : posé sur le grip (relevé et penché sur les kicktails), orienté, décollé de `rise`. */
+export function footMatrix(f: Foot): THREE.Matrix4 {
+  const over = Math.abs(f.x) > KICK_START ? Math.sign(f.x) * Math.atan(KICK_SLOPE) : 0;
+  const m = new THREE.Matrix4().makeTranslation(f.x, kick(f.x) + DECK_THICK / 2 + f.rise, f.z);
+  m.multiply(new THREE.Matrix4().makeRotationZ(over));
+  m.multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2 + f.turn));
+  return m;
+}
+
 export interface MotionScene {
   camera: { r: number; pitch: number; yaw: number; fov: number; lookY: number; lookZ: number };
   board: THREE.Group;
+  /** Pied qui pop, puis pied avant. */
+  shoes: [THREE.Group, THREE.Group];
+  /** Tout ce qui se reflète en goofy (planche, pieds, décor). */
+  root: THREE.Group;
   /** Met à jour le décor (sol, muret, ombre) pour la pose courante. */
   update(pose: Pose, roll: number): void;
 }
@@ -189,7 +222,14 @@ export function buildMotionScene(scene: THREE.Scene, curb = false): MotionScene 
   });
   const ground = jointLines(LINE);
   const shadow = blob('rgba(11,10,16,0.45)');
-  scene.add(ground, shadow, board);
+  const upper = std(0x2a2340, { roughness: 0.9 });
+  const sole = std(0xf6f1e7, { roughness: 0.8 });
+  const lace = basic(SOFT);
+  const shoes: [THREE.Group, THREE.Group] = [buildShoe(upper, sole, lace), buildShoe(upper, sole, lace)];
+  for (const sh of shoes) sh.matrixAutoUpdate = false;
+  const root = new THREE.Group();
+  root.add(ground, shadow, board, ...shoes);
+  scene.add(root);
 
   // Muret : un long bloc parallèle à la trajectoire, avec ses propres joints qui défilent.
   let curbJoints: THREE.Group | null = null;
@@ -203,13 +243,15 @@ export function buildMotionScene(scene: THREE.Scene, curb = false): MotionScene 
     edges.position.copy(block.position);
     curbJoints = jointLines(LINE, 0.03, CURB_W);
     curbJoints.position.set(0, CURB_H + 0.001, CURB_Z);
-    scene.add(block, edges, curbJoints);
+    root.add(block, edges, curbJoints);
   }
 
   return {
     // Avec le muret, la caméra passe de l'autre côté : le muret est derrière la planche, pas devant.
-    camera: { r: curb ? 4.6 : 4.1, pitch: curb ? 0.36 : 0.32, yaw: curb ? Math.PI + 0.6 : -0.55, fov: 32, lookY: 0.6, lookZ: curb ? CURB_Z / 2 : 0 },
+    camera: { r: curb ? 4.8 : 4.5, pitch: curb ? 0.36 : 0.32, yaw: curb ? Math.PI + 0.6 : -0.55, fov: 32, lookY: 0.72, lookZ: curb ? CURB_Z / 2 : 0 },
     board,
+    shoes,
+    root,
     update(pose, roll) {
       scrollJoints(ground, pose.travel, roll);
       if (curbJoints) scrollJoints(curbJoints, pose.travel, roll);
