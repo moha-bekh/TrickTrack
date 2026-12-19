@@ -4,7 +4,31 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { BOARD_HALF, BOARD_WIDTH, WHEEL_W, WHEEL_Z, CURB_H, CURB_W, CURB_Z, DECK_THICK, KICK_SLOPE, KICK_START, RIDE_HEIGHT, TRUCK_X, WHEEL_R, kick, type Foot, type Pose } from '../trickMotion';
+import {
+  BOARD_HALF,
+  BOARD_WIDTH,
+  COPING_R,
+  COPING_X,
+  COPING_Y,
+  CURB_H,
+  CURB_W,
+  CURB_Z,
+  DECK_THICK,
+  KICK_SLOPE,
+  KICK_START,
+  RAMP_DECK,
+  RAMP_FLAT,
+  RAMP_R,
+  RAMP_W,
+  RIDE_HEIGHT,
+  TRUCK_X,
+  WHEEL_R,
+  WHEEL_W,
+  WHEEL_Z,
+  kick,
+  type Foot,
+  type Pose,
+} from '../trickMotion';
 
 const INK = 0x0b0a10;
 const VIOLET = 0xa994ff;
@@ -208,8 +232,7 @@ const smoothstep = (v: number) => {
 };
 const HALF_LEN = 0.3;
 
-/** Cupsole (chaussure de skate rembourrée, semelle haute). Coloris en phase de test : l'utilisateur choisira. */
-export type ShoeId = 'blanc' | 'noir' | 'violet' | 'noir-violet';
+/** Cupsole (chaussure de skate rembourrée, semelle haute), violette : tige violette, semelle crème, filet et lacets contrastés. */
 interface ShoeSpec {
   /** Hauteur de la semelle. */
   sole: number;
@@ -224,17 +247,7 @@ interface ShoeSpec {
   stripe: number;
   laceColor: number;
 }
-const CUPSOLE = { sole: 0.085, heel: 0.19, drop: 0.1, puff: 1.13 };
-const WHITE = 0xf3f0f8;
-const CREAM = 0xf6f1e7;
-const BLACK = 0x1a1724;
-const PURPLE = 0x9c85f8;
-export const SHOES: { id: ShoeId; label: string; spec: ShoeSpec }[] = [
-  { id: 'blanc', label: 'Blanc', spec: { ...CUPSOLE, canvas: WHITE, soleColor: CREAM, stripe: PURPLE, laceColor: INK } },
-  { id: 'noir', label: 'Noir', spec: { ...CUPSOLE, canvas: BLACK, soleColor: CREAM, stripe: BLACK, laceColor: CREAM } },
-  { id: 'violet', label: 'Violet', spec: { ...CUPSOLE, canvas: PURPLE, soleColor: CREAM, stripe: INK, laceColor: CREAM } },
-  { id: 'noir-violet', label: 'Noir et violet', spec: { ...CUPSOLE, canvas: BLACK, soleColor: PURPLE, stripe: INK, laceColor: PURPLE } },
-];
+const SHOE: ShoeSpec = { sole: 0.085, heel: 0.19, drop: 0.1, puff: 1.13, canvas: 0x9c85f8, soleColor: 0xf6f1e7, stripe: INK, laceColor: 0xf6f1e7 };
 
 /** Hauteur de la tige au point `along` (−1 talon, +1 bout), avant arrondi. */
 const heightAt = (sp: ShoeSpec, along: number) => sp.heel - sp.drop * smoothstep((along + 0.1) / 1.1);
@@ -286,8 +299,8 @@ function upperGeometry(sp: ShoeSpec): THREE.BufferGeometry {
 }
 
 /** Cupsole, semelle posée en y = 0, orteils vers +x. Échelle de la planche (1 = 40 cm). */
-function buildShoe(id: ShoeId): THREE.Group {
-  const sp = (SHOES.find((x) => x.id === id) ?? SHOES[0]).spec;
+function buildShoe(): THREE.Group {
+  const sp = SHOE;
   const mat = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide, ...o });
   const canvas = mat(sp.canvas, { roughness: 0.95 });
   const lace = mat(sp.laceColor);
@@ -331,6 +344,74 @@ function buildShoe(id: ShoeId): THREE.Group {
   return shoe;
 }
 
+/* ── Mini-rampe ─────────────────────────────────────────────────────── */
+
+type Mat = (color: number, o?: THREE.MeshStandardMaterialParameters) => THREE.Material;
+
+/** Deux murs courbes face à face, fond plat, decks et copings. Courbe éclairée (le volume se lit), flancs en aplat. */
+function buildRamp(std: Mat, basic: (color: number) => THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  const surface = std(SOFT, { roughness: 0.85 });
+  const flank = basic(0xb3a0ff);
+  const lines = new THREE.LineBasicMaterial({ color: LINE });
+  const N = 40;
+  const half = RAMP_W / 2;
+  const curve = Array.from({ length: N + 1 }, (_, i) => {
+    const a = ((Math.PI / 2) * i) / N;
+    return [RAMP_FLAT + RAMP_R * Math.sin(a), RAMP_R * (1 - Math.cos(a))] as const;
+  });
+  const end = RAMP_FLAT + RAMP_R + RAMP_DECK;
+
+  // Fond plat et decks.
+  const plane = (x0: number, x1: number, y: number) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, RAMP_W), surface);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x0 + x1) / 2, y, 0);
+    return m;
+  };
+  g.add(plane(-RAMP_FLAT, RAMP_FLAT, 0));
+
+  for (const sg of [-1, 1]) {
+    const wall = new THREE.Group();
+    wall.scale.x = sg;
+    // Courbe : bande de quads le long de l'arc.
+    const pos: number[] = [];
+    const idx: number[] = [];
+    curve.forEach(([x, y]) => pos.push(x, y, -half, x, y, half));
+    for (let i = 0; i < N; i++) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    wall.add(new THREE.Mesh(geo, surface));
+    wall.add(plane(RAMP_FLAT + RAMP_R, end, RAMP_R));
+
+    // Flancs : sous la courbe jusqu'au bout du deck.
+    const shape = new THREE.Shape();
+    shape.moveTo(RAMP_FLAT, 0);
+    curve.forEach(([x, y]) => shape.lineTo(x, y));
+    shape.lineTo(end, RAMP_R);
+    shape.lineTo(end, 0);
+    shape.closePath();
+    for (const z of [-half, half]) {
+      const side = new THREE.Mesh(new THREE.ShapeGeometry(shape), flank);
+      side.position.z = z;
+      wall.add(side);
+      const outline = [...curve.map(([x, y]) => new THREE.Vector3(x, y, z)), new THREE.Vector3(end, RAMP_R, z), new THREE.Vector3(end, 0, z)];
+      wall.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(outline), lines));
+    }
+
+    const coping = new THREE.Mesh(new THREE.CylinderGeometry(COPING_R, COPING_R, RAMP_W, 24), std(0xc9cbd6, { metalness: 0.6, roughness: 0.35 }));
+    coping.rotation.x = Math.PI / 2;
+    coping.position.set(COPING_X, COPING_Y, 0);
+    wall.add(coping);
+    g.add(wall);
+  }
+  // Bords du fond plat.
+  for (const z of [-half, half]) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-RAMP_FLAT, 0, z), new THREE.Vector3(RAMP_FLAT, 0, z)]), lines));
+  return g;
+}
+
 /** Repère d'un pied sur le plateau : posé sur le grip (relevé et penché sur les kicktails), orienté, décollé de `rise`. */
 export function footMatrix(f: Foot): THREE.Matrix4 {
   const over = Math.abs(f.x) > KICK_START ? Math.sign(f.x) * Math.atan(KICK_SLOPE) : 0;
@@ -341,7 +422,8 @@ export function footMatrix(f: Foot): THREE.Matrix4 {
 }
 
 export interface MotionScene {
-  camera: { r: number; pitch: number; yaw: number; fov: number; lookY: number; lookZ: number };
+  /** follow : la caméra suit la planche le long de x (rampe). */
+  camera: { r: number; pitch: number; yaw: number; fov: number; lookY: number; lookZ: number; follow: boolean };
   board: THREE.Group;
   /** Pied qui pop, puis pied avant. */
   shoes: [THREE.Group, THREE.Group];
@@ -351,8 +433,12 @@ export interface MotionScene {
   update(pose: Pose, roll: number): void;
 }
 
-/** `curb` : ajoute le muret des grinds et slides. `shoe` : modèle de chaussures. */
-export function buildMotionScene(scene: THREE.Scene, curb = false, shoe: ShoeId = 'blanc'): MotionScene {
+/** Décor : sol seul, muret (grinds et slides) ou mini-rampe. */
+export type Decor = 'flat' | 'curb' | 'ramp';
+
+export function buildMotionScene(scene: THREE.Scene, set: Decor = 'flat'): MotionScene {
+  const curb = set === 'curb';
+  const ramp = set === 'ramp';
   const std = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: THREE.DoubleSide, ...o });
   const basic = (color: number) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
   scene.add(new THREE.HemisphereLight(0xffffff, VIOLET, 1.6));
@@ -375,10 +461,12 @@ export function buildMotionScene(scene: THREE.Scene, curb = false, shoe: ShoeId 
   });
   const ground = jointLines(LINE);
   const shadow = blob('rgba(11,10,16,0.45)');
-  const shoes: [THREE.Group, THREE.Group] = [buildShoe(shoe), buildShoe(shoe)];
+  const shoes: [THREE.Group, THREE.Group] = [buildShoe(), buildShoe()];
   for (const sh of shoes) sh.matrixAutoUpdate = false;
   const root = new THREE.Group();
-  root.add(ground, shadow, board, ...shoes);
+  root.add(board, ...shoes);
+  if (ramp) root.add(buildRamp(std, basic));
+  else root.add(ground, shadow);
   scene.add(root);
 
   // Muret : un long bloc parallèle à la trajectoire, avec ses propres joints qui défilent.
@@ -398,7 +486,9 @@ export function buildMotionScene(scene: THREE.Scene, curb = false, shoe: ShoeId 
 
   return {
     // Avec le muret, la caméra passe de l'autre côté : le muret est derrière la planche, pas devant.
-    camera: { r: curb ? 4.8 : 4.5, pitch: curb ? 0.36 : 0.32, yaw: curb ? Math.PI + 0.6 : -0.55, fov: 32, lookY: 0.72, lookZ: curb ? CURB_Z / 2 : 0 },
+    camera: ramp
+      ? { r: 7.5, pitch: 0.2, yaw: 0, fov: 32, lookY: 0.7, lookZ: 0, follow: true }
+      : { r: curb ? 4.8 : 4.5, pitch: curb ? 0.36 : 0.32, yaw: curb ? Math.PI + 0.6 : -0.55, fov: 32, lookY: 0.72, lookZ: curb ? CURB_Z / 2 : 0, follow: false },
     board,
     shoes,
     root,

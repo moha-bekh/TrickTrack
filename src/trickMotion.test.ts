@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURB_H, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, feetPose, groundedHeight, hasMotion, lowestContact, mirrored } from './trickMotion';
+import { COPING_Y, CURB_H, CURB_Z, MOTIONS, MOTION_ROLL, POP_PITCH, RIDE_HEIGHT, TRUCK_X, boardPose, feetPose, groundedHeight, hasMotion, lowestContact, mirrored } from './trickMotion';
 
 const full = (rad: number) => rad / (2 * Math.PI);
 const TAIL = 0;
@@ -85,7 +85,8 @@ describe('mouvement des tricks', () => {
 
   it('ne connaît que les tricks de la table', () => {
     expect(hasMotion('kickflip')).toBe(true);
-    expect(hasMotion('drop-in')).toBe(false);
+    expect(hasMotion('drop-in')).toBe(true);
+    expect(hasMotion('mon-trick-perso')).toBe(false);
   });
 
   it('nose manual : en équilibre sur les roues avant', () => {
@@ -133,5 +134,50 @@ describe('mouvement des tricks', () => {
   it('caveman : lâchée de la main, la planche finit au sol', () => {
     expect(boardPose(MOTIONS.caveman, 0.1).y).toBeGreaterThan(0.8);
     expect(boardPose(MOTIONS.caveman, 0.7).y).toBeCloseTo(RIDE_HEIGHT);
+  });
+
+  it('la boucle se referme sans saut d’un cycle à l’autre (sauf fondu)', () => {
+    const same = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.03;
+    for (const [id, m] of Object.entries(MOTIONS)) {
+      if (m.kind === 'dropin' || m.kind === 'caveman') continue;
+      for (const stance of ['regular', 'fakie'] as const)
+        for (const n of [1, 2]) {
+          const a = boardPose(m, n - 1e-4, stance);
+          const b = boardPose(m, n, stance);
+          for (const k of ['x', 'y', 'z', 'slope'] as const) expect(Math.abs(a[k] - b[k]), `${id} ${stance} ${k}`).toBeLessThan(0.03);
+          for (const k of ['shove', 'rider', 'pitch', 'flip'] as const) expect(same(a[k], b[k]), `${id} ${stance} ${k}`).toBe(true);
+        }
+    }
+  });
+
+  it('pop shove-it : la planche reste retournée, le pied arrière claque le nose au tour suivant', () => {
+    const m = MOTIONS['pop-shove-it'];
+    const landed = boardPose(m, 0.9);
+    expect(landed.shove).toBeCloseTo(-Math.PI);
+    expect(landed.rider).toBe(0);
+    // Second pop : le bout sous le pied arrière (le nose, maintenant) descend.
+    expect(boardPose(m, 1.2999).pitch).toBeLessThan(0);
+    expect(boardPose(m, 1.9).shove).toBeCloseTo(-2 * Math.PI);
+  });
+
+  it('body varial : la planche roule tout droit, le rider fait un demi-tour au-dessus', () => {
+    const m = MOTIONS['body-varial'];
+    expect(boardPose(m, 0.9).shove).toBe(0);
+    expect(boardPose(m, 0.9).rider).toBeCloseTo(-Math.PI);
+    expect(feetPose(m, 0.46)!.back.off).toBeCloseTo(1);
+    expect(feetPose(m, 0.9)!.back.off).toBe(0);
+  });
+
+  it('rampe : kickturn en haut du mur, stall au-dessus du coping, drop in en fondu', () => {
+    const turn = boardPose(MOTIONS.kickturn, 0.5);
+    expect(turn.slope).toBeGreaterThan(0.8);
+    expect(boardPose(MOTIONS.kickturn, 0.9).shove).toBeCloseTo(-Math.PI);
+    const stall = boardPose(MOTIONS['axle-stall'], 0.5);
+    expect(stall.y).toBeGreaterThan(COPING_Y);
+    expect(stall.shove).toBeCloseTo(-Math.PI / 2);
+    expect(boardPose(MOTIONS['drop-in'], 0).fade).toBe(0);
+    expect(boardPose(MOTIONS['drop-in'], 0.2).fade).toBe(1);
+    // Rock to fakie : redescend sans tourner.
+    expect(boardPose(MOTIONS['rock-to-fakie'], 0.75).shove).toBe(0);
   });
 });

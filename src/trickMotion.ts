@@ -19,7 +19,7 @@ export interface Motion {
    * tailstop : le tail frotte au sol et arrête la planche. caveman : la planche tenue à la main est lâchée au sol.
    * grind / slide : sur un muret (50-50 sur les trucks, boardslide sur le plateau).
    */
-  kind?: 'pop' | 'manual' | 'pivot' | 'tictac' | 'tailstop' | 'caveman' | 'grind' | 'slide';
+  kind?: 'pop' | 'manual' | 'pivot' | 'tictac' | 'tailstop' | 'caveman' | 'grind' | 'slide' | 'bodyvarial' | RampKind;
   /** La rotation à plat dure tout le vol (180 : planche et rider tournent ensemble) au lieu d'un coup de pied. */
   slowSpin?: boolean;
   /** Manual sur les roues avant. */
@@ -29,6 +29,16 @@ export interface Motion {
   /** Planche attrapée à la main (boneless) : pas de claquement du tail. */
   grab?: boolean;
 }
+
+/**
+ * Tricks de rampe (mini-rampe vue de profil) :
+ * dropin : départ du deck, tail sur le coping. rampturn : kickturn en haut du mur.
+ * stall : les deux trucks sur le coping. rock : le milieu de la planche bascule sur le coping
+ * (shove : demi-tour pour redescendre en avant ; sans shove, on redescend en fakie).
+ */
+export type RampKind = 'dropin' | 'rampturn' | 'stall' | 'rock';
+const RAMP_KINDS: string[] = ['dropin', 'rampturn', 'stall', 'rock'];
+export const usesRamp = (m: Motion) => !!m.kind && RAMP_KINDS.includes(m.kind);
 
 /** Tricks animés. Absent de la table : pas d'animation sur la fiche. */
 export const MOTIONS: Record<string, Motion> = {
@@ -54,6 +64,13 @@ export const MOTIONS: Record<string, Motion> = {
   caveman: { kind: 'caveman' },
   '50-50-grind': { kind: 'grind' },
   boardslide: { kind: 'slide', shove: -90 },
+  'body-varial': { kind: 'bodyvarial', shove: -180 },
+  'drop-in': { kind: 'dropin' },
+  kickturn: { kind: 'rampturn', shove: -180 },
+  '50-50-stall': { kind: 'stall', shove: 90 },
+  'axle-stall': { kind: 'stall', shove: -90 },
+  'rock-and-roll': { kind: 'rock', shove: -180 },
+  'rock-to-fakie': { kind: 'rock' },
 };
 
 export const hasMotion = (trickId: string) => trickId in MOTIONS;
@@ -120,6 +137,25 @@ export const CURB_Z = 0.85;
 export const CURB_H = 0.3;
 export const CURB_W = 0.5;
 export const usesCurb = (m: Motion) => m.kind === 'grind' || m.kind === 'slide';
+/** Un trick de rampe dure plus longtemps qu'un trick à plat (montée, figure, descente). */
+export const cycleLength = (m: Motion) => MOTION_CYCLE * (usesRamp(m) ? 2.2 : 1);
+
+/** Mini-rampe : deux murs face à face (le droit en +x), fond plat entre les deux, centré en 0. */
+export const RAMP_R = 2.2; // rayon de la courbe, 89 cm : le mur fait aussi 89 cm de haut
+export const RAMP_FLAT = 1.2; // demi-longueur du fond plat
+export const RAMP_DECK = 1.4;
+export const RAMP_W = 2.8;
+/** Coping : tube de 6 cm au sommet du mur, qui dépasse un peu dans la courbe. */
+export const COPING_R = 0.074;
+export const COPING_X = RAMP_FLAT + RAMP_R - 0.03;
+export const COPING_Y = RAMP_R - 0.02;
+const COPING_TOP = COPING_Y + COPING_R;
+/** Sur la courbe, les roues sont plus près de la surface que le centre : on remonte la planche d'autant. */
+const SAG = RAMP_R - Math.sqrt(RAMP_R ** 2 - TRUCK_X ** 2);
+/** Bascule en rock : milieu sur le coping, roues avant sur le deck. */
+const ROCK_PITCH = 0.27;
+/** Dessous du corps de truck, depuis le centre du plateau (stall : il repose sur le coping). */
+const HANGER_BOTTOM = -RIDE_HEIGHT + WHEEL_R - 0.02;
 
 const POP = 0.3; // le tail frappe le sol
 const LAND = 0.68; // retour au sol
@@ -132,6 +168,9 @@ const MANUAL_PITCH = (11 * Math.PI) / 180;
 const PIVOT_PITCH = (13 * Math.PI) / 180;
 const GRAB_PITCH = (14 * Math.PI) / 180;
 const deg = (d: number) => (d * Math.PI) / 180;
+/** Body varial : le rider quitte la planche, tourne, retombe. */
+const BODY_UP = 0.3;
+const BODY_DOWN = 0.62;
 
 export interface Pose {
   /** Hauteur du centre du plateau au-dessus du sol. */
@@ -151,6 +190,15 @@ export interface Pose {
   z: number;
   /** Hauteur de la surface sous la planche (0 au sol, CURB_H sur le muret). */
   floor: number;
+  /** Pente de la surface (rampe) : bascule du plan de roulage autour de z, appliquée après tout le reste. */
+  slope: number;
+  /**
+   * Orientation du rider, à plat (radians, comme shove). Elle suit la planche quand il tourne avec (180, pivots),
+   * reste fixe quand la planche tourne seule sous lui (shove-it), et tourne seule en body varial.
+   */
+  rider: number;
+  /** Opacité (fondu en début et fin de cycle quand la boucle ne peut pas se refermer). */
+  fade: number;
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -216,11 +264,13 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
   // Fakie : la planche recule, tail devant. Switch : elle avance nose devant, c'est le rider qui est inversé (miroir).
   const dir = stance === 'fakie' ? -1 : 1;
   const travel = dir * MOTION_ROLL * t;
-  const base = { flip: 0, shove: 0, travel, x: 0, z: 0, floor: 0 };
+  const base = { flip: 0, shove: 0, travel, x: 0, z: 0, floor: 0, slope: 0, rider: 0, fade: 1 };
   const flat = (pitch: number, extra: Partial<Pose> = {}): Pose => {
     const y = groundedHeight(pitch);
-    return { ...base, y, pitch, lift: 0, ...extra };
+    return { ...base, y, pitch, lift: 0, rider: extra.shove ?? 0, ...extra };
   };
+
+  if (usesRamp(motion)) return rampPose(motion, u, stance);
 
   switch (motion.kind) {
     case 'manual': {
@@ -256,7 +306,9 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
       const held = 1 - fall;
       const drop = clamp01((t - 0.28) / 0.17);
       const y = Math.max(RIDE_HEIGHT, lerp(0.95 + 0.03 * Math.sin(t * 14), RIDE_HEIGHT, drop * drop));
-      return { ...base, y, pitch: popSign * 0.5 * held, flip: 0.4 * held, z: 0.35 * held, lift: y - RIDE_HEIGHT };
+      // Fondu : la planche réapparaît dans les mains au cycle suivant.
+      const fade = smooth(t / 0.06) * (1 - smooth((t - 0.9) / 0.08));
+      return { ...base, y, pitch: popSign * 0.5 * held, flip: 0.4 * held, z: 0.35 * held, lift: y - RIDE_HEIGHT, fade };
     }
     case 'grind':
     case 'slide': {
@@ -268,13 +320,18 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
         const j = hop(t, 0.22, 0.42, RIDE_HEIGHT, on, 0.55, popSign);
         const floor = j.k > 0.5 ? CURB_H : 0;
         const y = Math.max(j.y, floor + (floor ? (slide ? DECK_THICK / 2 : RIDE_HEIGHT) : groundedHeight(j.pitch)));
-        return { ...base, y, pitch: j.pitch, shove: turn * j.k, z: CURB_Z * j.k, floor, lift: y - floor - RIDE_HEIGHT };
+        return { ...base, y, pitch: j.pitch, shove: turn * j.k, rider: turn * j.k, z: CURB_Z * j.k, floor, lift: y - floor - RIDE_HEIGHT };
       }
       const j = hop(t, 0.7, 0.86, on, RIDE_HEIGHT, 0.3, popSign, slide);
       const floor = j.k < 0.5 ? CURB_H : 0;
       const pitch = slide ? 0 : j.pitch;
       const y = Math.max(j.y, floor ? floor + (slide ? DECK_THICK / 2 : groundedHeight(pitch)) : groundedHeight(pitch));
-      return { ...base, y, pitch, shove: turn * (1 - j.k), z: CURB_Z * (1 - j.k), floor, lift: y - floor - RIDE_HEIGHT };
+      return { ...base, y, pitch, shove: turn * (1 - j.k), rider: turn * (1 - j.k), z: CURB_Z * (1 - j.k), floor, lift: y - floor - RIDE_HEIGHT };
+    }
+    case 'bodyvarial': {
+      // La planche roule, le rider saute et fait un demi-tour au-dessus d'elle : il retombe dans l'autre sens.
+      const spin = smooth((t - BODY_UP) / (BODY_DOWN - BODY_UP));
+      return flat(0, { shove: 0, rider: deg(motion.shove ?? 0) * (cycle + spin) });
     }
   }
 
@@ -282,14 +339,154 @@ export function boardPose(motion: Motion, u: number, stance: Stance = 'regular')
   const j = hop(t, POP, LAND, RIDE_HEIGHT, RIDE_HEIGHT, motion.height ?? HEIGHT, popSign, motion.grab);
   const y = Math.max(j.y, groundedHeight(j.pitch));
   const spin = motion.slowSpin ? smooth(j.air) : smooth((t - SPIN_START) / (SPIN_END - SPIN_START));
+  // La rotation à plat continue d'un cycle à l'autre : après un shove-it, la planche reste retournée.
+  const turn = deg(motion.shove ?? 0);
+  const shove = turn * (cycle + spin);
+  // 180 : le rider tourne avec la planche. Shove-it : il reste dans l'axe, et une planche retournée
+  // a son nose sous le pied arrière : c'est lui qui claque, et le flip garde son sens vu du rider.
+  const rider = motion.slowSpin ? shove : 0;
+  const under = motion.slowSpin ? 1 : Math.round(Math.cos(turn * cycle));
   return {
     ...base,
     y,
-    pitch: j.pitch,
-    flip: (motion.flip ?? 0) * 2 * Math.PI * spin,
-    shove: deg(motion.shove ?? 0) * spin,
+    pitch: j.pitch * under,
+    flip: (motion.flip ?? 0) * 2 * Math.PI * spin * under,
+    shove,
+    rider,
     lift: y - RIDE_HEIGHT,
   };
+}
+
+/* ── Rampe ───────────────────────────────────────────────────────────── */
+
+/** Point de la surface à l'abscisse curviligne s depuis le centre du fond plat (s < 0 : mur gauche) et sa pente. */
+function rampAt(s: number) {
+  const sg = s < 0 ? -1 : 1;
+  const m = Math.abs(s);
+  if (m <= RAMP_FLAT) return { x: s, y: 0, a: 0 };
+  const a = Math.min(Math.PI / 2, (m - RAMP_FLAT) / RAMP_R);
+  return { x: sg * (RAMP_FLAT + RAMP_R * Math.sin(a)), y: RAMP_R * (1 - Math.cos(a)), a: sg * a };
+}
+
+/** Planche qui roule sur la rampe, centre en s. along / side : décalage dans le plan de roulage (pivot). */
+function ride(s: number, heading: number, pitch = 0, along = 0, side = 0): Pose {
+  const { x, y, a } = rampAt(s);
+  const h = groundedHeight(pitch) + SAG * smooth(Math.abs(a) / 0.35);
+  const c = Math.cos(a);
+  const sn = Math.sin(a);
+  return { x: x + c * along - sn * h, y: y + sn * along + c * h, z: side, slope: a, shove: heading, rider: heading, pitch, flip: 0, travel: 0, lift: 0, floor: 0, fade: 1 };
+}
+
+/** Pose figée hors de la courbe (deck, coping). */
+const still = (x: number, y: number, heading: number, pitch = 0): Pose => ({ x, y, z: 0, slope: 0, shove: heading, rider: heading, pitch, flip: 0, travel: 0, lift: 0, floor: 0, fade: 1 });
+
+/** Passage d'une pose à l'autre (k de 0 à 1), avec un petit arc vers le haut pour ne pas traverser le coping. */
+function blend(p: Pose, q: Pose, k: number, arc = 0): Pose {
+  const out = { ...p };
+  for (const key of ['x', 'y', 'z', 'slope', 'shove', 'rider', 'pitch', 'flip', 'fade'] as const) out[key] = lerp(p[key], q[key], k);
+  out.y += arc * Math.sin(Math.PI * k);
+  return out;
+}
+
+/** Montée qui ralentit jusqu'à l'arrêt (s0 → s1 sur [a, b]), et descente qui accélère. */
+const climb = (t: number, a: number, b: number, s0: number, s1: number) => lerp(s0, s1, Math.sin((Math.PI / 2) * clamp01((t - a) / (b - a))));
+const descend = (t: number, a: number, b: number, s0: number, s1: number) => lerp(s0, s1, 1 - Math.cos((Math.PI / 2) * clamp01((t - a) / (b - a))));
+
+/** Abscisse curviligne du point de la courbe à l'angle a. */
+const atAngle = (a: number) => RAMP_FLAT + RAMP_R * a;
+
+function rampPose(motion: Motion, u: number, stance: Stance): Pose {
+  const t = ((u % 1) + 1) % 1;
+  const cycle = Math.floor(u);
+  const turn = deg(motion.shove ?? 0);
+  const h0 = stance === 'fakie' ? Math.PI : 0;
+  let p: Pose;
+  // Demi-tour complet sur le mur : on redescend vers l'autre mur, où se fait le cycle suivant (rampe vue tournée).
+  let total = 0;
+
+  switch (motion.kind) {
+    case 'dropin': {
+      // Tail sur le coping, nose au-dessus du vide, puis la planche bascule dans la courbe et descend.
+      const top = setupDropIn();
+      const s1 = atAngle(1.3);
+      if (t < 0.3) p = { ...top, pitch: top.pitch + 0.015 * Math.sin(t * 30) * smooth((t - 0.1) / 0.1) };
+      else if (t < 0.42) p = blend(top, ride(s1, Math.PI), smooth((t - 0.3) / 0.12));
+      else if (t < 0.62) p = ride(descend(t, 0.42, 0.62, s1, RAMP_FLAT), Math.PI);
+      // Traverse le fond plat et remonte un peu le mur d'en face, en s'effaçant.
+      else p = ride(climb(t, 0.62, 0.98, RAMP_FLAT, -atAngle(0.7)), Math.PI);
+      p.fade = smooth(t / 0.06) * (1 - smooth((t - 0.86) / 0.1));
+      break;
+    }
+    case 'rampturn': {
+      // Monte, kickturn sur les roues arrière, redescend.
+      total = turn;
+      const sTop = atAngle(1.0);
+      const pivotX = -TRUCK_X * Math.cos(h0);
+      const k = smooth((t - 0.42) / 0.18);
+      const off = pivotAround(pivotX, turn * k);
+      const pitch = PIVOT_PITCH * bump(t, 0.4, 0.62, 0.05);
+      if (t < 0.4) p = ride(climb(t, 0, 0.4, 0, sTop), h0);
+      else if (t < 0.62) p = ride(sTop, h0 + turn * k, pitch, off.x, off.z);
+      else p = ride(descend(t, 0.62, 1, sTop + off.x, 0), h0 + turn);
+      break;
+    }
+    case 'stall': {
+      // Monte, quart de tour pour poser les deux trucks sur le coping, tient, quart de tour pour redescendre.
+      total = 2 * turn;
+      const sUp = atAngle(1.22);
+      const sit = still(COPING_X, COPING_TOP - HANGER_BOTTOM, turn);
+      const back = ride(sUp, 2 * turn);
+      if (t < 0.32) p = ride(climb(t, 0, 0.32, 0, sUp), 0);
+      else if (t < 0.44) p = blend(ride(sUp, 0), sit, smooth((t - 0.32) / 0.12), 0.18);
+      else if (t < 0.6) p = { ...sit, pitch: 0.02 * Math.sin((t - 0.44) * 40) };
+      else if (t < 0.72) p = blend(sit, back, smooth((t - 0.6) / 0.12), 0.12);
+      else p = ride(descend(t, 0.72, 1, sUp, 0), 2 * turn);
+      break;
+    }
+    default: {
+      // Rock : roues avant par-dessus le coping, le milieu de la planche bascule dessus, puis on rentre dans la courbe.
+      total = turn;
+      const sUp = atAngle(1.25);
+      const rock = still(COPING_X + 0.04, COPING_TOP + DECK_THICK / 2 + 0.005, 0, ROCK_PITCH);
+      const lifted = { ...rock, pitch: ROCK_PITCH + 0.3 };
+      const out = ride(sUp, turn);
+      const returnFakie = !turn;
+      if (t < 0.3) p = ride(climb(t, 0, 0.3, 0, sUp), 0);
+      else if (t < 0.4) p = blend(ride(sUp, 0), rock, smooth((t - 0.3) / 0.1), 0.2);
+      else if (t < 0.5) p = { ...rock, pitch: ROCK_PITCH - 0.04 * bump(t, 0.42, 0.48, 0.02) };
+      else if (t < 0.56) p = blend(rock, lifted, smooth((t - 0.5) / 0.06));
+      else if (t < 0.68) p = blend(lifted, out, smooth((t - 0.56) / 0.12), 0.08);
+      else if (!returnFakie) p = ride(descend(t, 0.68, 1, sUp, 0), turn);
+      else {
+        // Rock to fakie : redescend en fakie, remonte un peu le mur d'en face, revient au centre en avant.
+        const sL = -atAngle(0.6);
+        const s = t < 0.8 ? descend(t, 0.68, 0.8, sUp, 0) : t < 0.9 ? climb(t, 0.8, 0.9, 0, sL) : descend(t, 0.9, 1, sL, 0);
+        p = ride(s, 0);
+      }
+    }
+  }
+
+  // Cycle suivant sur l'autre mur : toute la scène tournée d'un demi-tour (ou plusieurs).
+  const r = total * cycle;
+  if (r) {
+    const c = Math.round(Math.cos(r));
+    p = { ...p, x: p.x * c, z: p.z * c, slope: p.slope * c, shove: p.shove + r, rider: p.rider + r };
+  }
+  return p;
+}
+
+/** Drop in, au départ : heading demi-tour (nose vers la rampe), bout du tail posé sur le deck juste derrière le coping. */
+function setupDropIn(): Pose {
+  // La planche repose sur le coping (dessous, au niveau du truck arrière) et sur le bout du tail.
+  const pitch = 0.5;
+  const c = Math.cos(pitch);
+  const s = Math.sin(pitch);
+  // Bout du tail (repère planche, x = −1), une fois la planche basculée puis tournée d'un demi-tour.
+  const tx = -BOARD_HALF;
+  const ty = kick(BOARD_HALF) - DECK_THICK / 2;
+  const wx = -(tx * c - ty * s);
+  const wy = tx * s + ty * c;
+  return still(COPING_X + 0.16 - wx, RAMP_R - wy, Math.PI, pitch);
 }
 
 /* ── Pieds ───────────────────────────────────────────────────────────── */
@@ -353,7 +550,16 @@ export function feetPose(motion: Motion, u: number, stance: Stance = 'regular'):
     }
     return done();
   }
-  if (motion.kind === 'pivot' || motion.kind === 'tictac' || motion.kind === 'tailstop') return done();
+  if (motion.kind === 'pivot' || motion.kind === 'tictac' || motion.kind === 'tailstop' || usesRamp(motion)) return done();
+  if (motion.kind === 'bodyvarial') {
+    // Les deux pieds quittent la planche ensemble ; le rider tourne au-dessus (voir Pose.rider).
+    const off = bump(t, BODY_UP - 0.02, BODY_DOWN, 0.04);
+    for (const f of [back, front]) {
+      f.off = off;
+      f.rise = 0.3 * Math.sin(Math.PI * clamp01((t - (BODY_UP - 0.02)) / (BODY_DOWN + 0.04 - BODY_UP)));
+    }
+    return done();
+  }
 
   // Glisse du pied avant pendant la montée d'un saut [pop, land] : vers le nose, puis retour aux vis.
   const slide = (pop: number, land: number) => {

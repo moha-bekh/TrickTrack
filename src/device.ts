@@ -28,7 +28,6 @@ export const DEVICE_KEYS = {
   /** Pied avant du rider : regular (gauche) ou goofy (droit). */
   foot: 'tt.foot',
   /** Modèle de chaussures de l'animation (phase de test). */
-  shoe: 'tt.shoe',
 } as const;
 export type DeviceKey = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS];
 

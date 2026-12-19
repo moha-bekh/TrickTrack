@@ -8,10 +8,10 @@ import * as THREE from 'three';
 import { locale, t } from '../i18n';
 import { COMPARE_SPEEDS } from '../rules';
 import { DEVICE_KEYS, useDevice } from '../device';
-import { MOTION_CYCLE, MOTION_ROLL, boardPose, feetPose, mirrored, usesCurb, type Motion } from '../trickMotion';
+import { MOTION_ROLL, boardPose, cycleLength, feetPose, mirrored, usesCurb, usesRamp, type Motion, type Pose } from '../trickMotion';
 import type { Stance } from '../types';
 import { Icon } from './icons';
-import { SHOES, buildMotionScene, footMatrix, type ShoeId } from './motionStyles';
+import { buildMotionScene, footMatrix } from './motionStyles';
 import { Section, Segmented } from './ui';
 
 type Speed = (typeof COMPARE_SPEEDS)[number];
@@ -24,7 +24,6 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
   const [playing, setPlaying] = useState(!reduced);
   const [speed, setSpeed] = useState<Speed>(0.5);
   const [foot, setFoot] = useDevice<Foot>(DEVICE_KEYS.foot, 'regular');
-  const [shoe, setShoe] = useDevice<ShoeId>(DEVICE_KEYS.shoe, 'blanc');
   const mirror = mirrored(foot === 'goofy', stance);
   const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, ready: false, mirror });
   state.current.playing = playing;
@@ -41,7 +40,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     const scene = new THREE.Scene();
-    const look = buildMotionScene(scene, usesCurb(motion), shoe);
+    const look = buildMotionScene(scene, usesRamp(motion) ? 'ramp' : usesCurb(motion) ? 'curb' : 'flat');
     const camera = new THREE.PerspectiveCamera(look.camera.fov, 1, 0.1, 50);
     // Angle de vue de départ ; ensuite on garde celui choisi au doigt (changement de position).
     // En goofy, tout est vu dans un miroir : la scène et l'angle de vue.
@@ -88,30 +87,60 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
 
+    const Z = new THREE.Vector3(0, 0, 1);
+    const Y = new THREE.Vector3(0, 1, 0);
+    const tilt = new THREE.Quaternion();
     const place = (obj: THREE.Object3D, u: number) => {
       const p = boardPose(motion, u, stance);
       obj.position.set(p.x, p.y, p.z);
       obj.rotation.set(p.flip, p.shove, p.pitch);
+      // Sur la rampe, tout le plan de roulage est penché : la planche tourne dans ce plan.
+      if (p.slope) obj.quaternion.premultiply(tilt.setFromAxisAngle(Z, p.slope));
       return p;
     };
 
+    // Fondu de début et fin de cycle (drop in, caveman) : tous les matériaux de la planche et des pieds.
+    const fading = [look.board, ...look.shoes].flatMap((o) => {
+      const mats: THREE.Material[] = [];
+      o.traverse((m) => {
+        if (m instanceof THREE.Mesh) mats.push(...[m.material].flat());
+      });
+      return mats;
+    });
+    const fadeTo = (v: number) => {
+      for (const m of fading) {
+        const on = v < 0.999;
+        if (m.transparent !== on) {
+          m.transparent = on;
+          m.needsUpdate = true;
+        }
+        m.opacity = v;
+      }
+    };
+
     // Pieds : posés, ils suivent la planche ; décollés, une planche fictive restée à plat (le rider saute, elle tourne seule).
+    // Ils sont placés dans le repère du rider : si la planche a fait un demi-tour sous lui (shove-it), le pied arrière
+    // se pose sur le nose, sans que les chaussures tournent avec elle.
     const onBoard = new THREE.Matrix4();
     const flat = new THREE.Matrix4();
     const parts = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()] as const;
     const one = new THREE.Vector3(1, 1, 1);
-    const still = new THREE.Quaternion();
-    const placeFeet = (p: ReturnType<typeof boardPose>, u: number) => {
+    const facing = new THREE.Quaternion();
+    const turned = new THREE.Matrix4();
+    const placeFeet = (p: Pose, u: number) => {
       const feet = feetPose(motion, u, stance);
+      // Demi-tours entiers entre la planche et le rider.
+      const k = Math.round((p.rider - p.shove) / Math.PI) * Math.PI;
+      turned.makeRotationY(k);
       look.shoes.forEach((sh, i) => {
         sh.visible = !!feet;
         if (!feet) return;
         const f = i === 0 ? feet.back : feet.front;
         const local = footMatrix(f);
         look.board.updateMatrix();
-        onBoard.multiplyMatrices(look.board.matrix, local);
+        onBoard.multiplyMatrices(look.board.matrix, turned).multiply(local);
         if (f.off > 0) {
-          flat.compose(parts[0].set(p.x, p.y, p.z), still, one).multiply(local);
+          flat.compose(parts[0].set(p.x, p.y, p.z), facing.setFromAxisAngle(Y, p.rider), one).multiply(local);
           const [pa, qa, sa, pb, qb] = parts;
           onBoard.decompose(pa, qa, sa);
           flat.decompose(pb, qb, sa);
@@ -121,6 +150,11 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       });
     };
 
+    const period = cycleLength(motion);
+    const fades = motion.kind === 'dropin' || motion.kind === 'caveman';
+    let lookX = 0;
+    let lookAtY = 0;
+    let first = true;
     let last = performance.now();
     let raf = 0;
     const loop = (now: number) => {
@@ -128,15 +162,24 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       // u n'est pas ramené à [0, 1[ : les pivots enchaînent leurs tours d'un cycle à l'autre.
-      if (s.playing) s.u += (dt * s.speed) / MOTION_CYCLE;
+      if (s.playing) s.u += (dt * s.speed) / period;
 
       const p = place(look.board, s.u);
       look.update(p, MOTION_ROLL);
       placeFeet(p, s.u);
+      if (fades) fadeTo(p.fade);
 
-      const { r, lookY, lookZ } = look.camera;
-      camera.position.set(Math.sin(s.yaw) * Math.cos(s.pitch) * r, lookY + Math.sin(s.pitch) * r, lookZ + Math.cos(s.yaw) * Math.cos(s.pitch) * r);
-      camera.lookAt(0, lookY, lookZ);
+      const { r, lookY, lookZ, follow } = look.camera;
+      // Rampe : le point visé suit la planche (sans aller plus loin que les murs).
+      const tx = follow ? Math.max(-3, Math.min(3, p.x * 0.85)) : 0;
+      const ty = follow ? lookY + p.y * 0.6 : lookY;
+      const k = first ? 1 : Math.min(1, dt * 4);
+      lookX += (tx - lookX) * k;
+      lookAtY += (ty - lookAtY) * k;
+      first = false;
+      // La caméra reste vers le milieu de la rampe et vise la planche : on voit l'intérieur du mur, pas son flanc.
+      camera.position.set((follow ? lookX * 0.2 : 0) + Math.sin(s.yaw) * Math.cos(s.pitch) * r, lookAtY + Math.sin(s.pitch) * r, lookZ + Math.cos(s.yaw) * Math.cos(s.pitch) * r);
+      camera.lookAt(lookX, lookAtY, lookZ);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
     };
@@ -161,7 +204,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
       renderer.dispose();
       c.remove();
     };
-  }, [motion, stance, mirror, shoe]);
+  }, [motion, stance, mirror]);
 
   return (
     <Section title={t('Le mouvement')}>
@@ -201,14 +244,6 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
           { value: 'goofy', label: 'Goofy' },
         ]}
         onChange={setFoot}
-      />
-      {/* Phase de test : coloris des chaussures, à retirer une fois choisi. */}
-      <Segmented
-        className="mt-2"
-        label={t('Chaussures')}
-        value={shoe}
-        options={SHOES.map((s) => ({ value: s.id, label: s.label }))}
-        onChange={setShoe}
       />
       <p className="mt-2 text-sm text-ink-soft">{t('Regular : pied gauche devant, goofy : pied droit devant. Fais glisser pour tourner autour de la planche ; le rond marque le nose.')}</p>
     </Section>
