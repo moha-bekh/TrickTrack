@@ -62,7 +62,7 @@ export const hasMotion = (trickId: string) => trickId in MOTIONS;
 
 /*
  * Échelle réelle : 1 unité = 40,5 cm (planche de 81 cm, 8,25 pouces de large).
- * Empattement 36 cm, roues de 55 mm × 32 mm, trucks de 53 mm, plateau de 13 mm.
+ * Empattement 36 cm, roues de 55 mm × 32 mm, trucks bas de 45 mm, plateau de 13 mm.
  */
 /** Demi-longueur de la planche. */
 export const BOARD_HALF = 1;
@@ -79,8 +79,8 @@ export const WHEEL_R = 0.068;
 export const WHEEL_W = 0.079;
 /** Écart des roues : leur face extérieure arrive au bord du plateau, sans dépasser. */
 export const WHEEL_Z = BOARD_WIDTH / 2 - WHEEL_W / 2;
-/** Hauteur du centre du plateau quand les quatre roues sont au sol : demi-plateau + truck (53 mm) + roue. */
-export const RIDE_HEIGHT = DECK_THICK / 2 + 0.131 + WHEEL_R;
+/** Hauteur du centre du plateau quand les quatre roues sont au sol : demi-plateau + truck bas (45 mm) + roue. */
+export const RIDE_HEIGHT = DECK_THICK / 2 + 0.112 + WHEEL_R;
 
 /** Relevé de la fibre neutre du plateau à l'abscisse x (0 au centre, monte sur les kicktails). */
 export const kick = (x: number) => Math.max(0, Math.abs(x) - KICK_START) * KICK_SLOPE;
