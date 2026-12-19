@@ -24,7 +24,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
   const [playing, setPlaying] = useState(!reduced);
   const [speed, setSpeed] = useState<Speed>(0.5);
   const [foot, setFoot] = useDevice<Foot>(DEVICE_KEYS.foot, 'regular');
-  const [shoe, setShoe] = useDevice<ShoeId>(DEVICE_KEYS.shoe, 'classique');
+  const [shoe, setShoe] = useDevice<ShoeId>(DEVICE_KEYS.shoe, 'blanc');
   const mirror = mirrored(foot === 'goofy', stance);
   const state = useRef({ playing, speed, u: reduced ? 0.45 : 0, yaw: 0, pitch: 0, ready: false, mirror });
   state.current.playing = playing;
@@ -202,7 +202,7 @@ export default function TrickMotion({ motion, stance, name }: { motion: Motion; 
         ]}
         onChange={setFoot}
       />
-      {/* Phase de test : choix du modèle de chaussures, à retirer une fois choisi. */}
+      {/* Phase de test : coloris des chaussures, à retirer une fois choisi. */}
       <Segmented
         className="mt-2"
         label={t('Chaussures')}
