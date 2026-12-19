@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { BOARD_HALF, BOARD_WIDTH, CURB_H, CURB_W, CURB_Z, DECK_THICK, KICK_SLOPE, KICK_START, RIDE_HEIGHT, TRUCK_X, WHEEL_R, kick, type Foot, type Pose } from '../trickMotion';
+import { BOARD_HALF, BOARD_WIDTH, WHEEL_W, WHEEL_Z, CURB_H, CURB_W, CURB_Z, DECK_THICK, KICK_SLOPE, KICK_START, RIDE_HEIGHT, TRUCK_X, WHEEL_R, kick, type Foot, type Pose } from '../trickMotion';
 
 const INK = 0x0b0a10;
 const VIOLET = 0xa994ff;
@@ -77,8 +77,8 @@ function deckGeometry(): THREE.BufferGeometry {
 
 /** Roue au profil arrondi, axe selon z. */
 function wheelGeometry(): THREE.BufferGeometry {
-  const half = 0.032;
-  const round = 0.016;
+  const half = WHEEL_W / 2;
+  const round = 0.018;
   const pts: THREE.Vector2[] = [new THREE.Vector2(0.022, -half)];
   for (let k = 0; k <= 8; k++) {
     const a = -Math.PI / 2 + (Math.PI / 2) * (k / 8);
@@ -124,17 +124,20 @@ function buildBoard(look: BoardLook): THREE.Group {
   for (const x of [-TRUCK_X, TRUCK_X]) {
     const base = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.024, 0.13, 3, 0.008), look.metal);
     base.position.set(x, -DECK_THICK / 2 - 0.012, 0);
-    const bushing = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.05, 24), look.bushing);
-    bushing.position.set(x, -DECK_THICK / 2 - 0.045, 0);
+    // Gomme : remplit l'espace entre la platine et le corps du truck.
+    const plateBottom = -DECK_THICK / 2 - 0.024;
+    const hangerTop = axleY + 0.006 + 0.02;
+    const bushing = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, plateBottom - hangerTop, 24), look.bushing);
+    bushing.position.set(x, (plateBottom + hangerTop) / 2, 0);
     // Corps du truck : il va jusque dans le moyeu des roues, l'axe reste caché dedans.
-    const reach = BOARD_WIDTH / 2 - 0.012;
+    const reach = WHEEL_Z - 0.01;
     const hanger = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 2 * reach - 0.052, 8, 24), look.metal);
     hanger.rotation.x = Math.PI / 2;
     hanger.position.set(x, axleY + 0.006, 0);
     meshes.push(base, bushing, hanger);
     for (const z of [-1, 1]) {
       const wheel = new THREE.Mesh(wheelGeo, look.wheel);
-      wheel.position.set(x, axleY, (z * BOARD_WIDTH) / 2);
+      wheel.position.set(x, axleY, z * WHEEL_Z);
       meshes.push(wheel);
     }
   }
@@ -263,8 +266,9 @@ function buildShoe(upper: THREE.Material, canvas: THREE.Material, sole: THREE.Ma
   const shoe = new THREE.Group();
   // Semelle vulcanisée : bord blanc épais, avec un filet sombre tout autour (foxing).
   const soleMesh = new THREE.Mesh(extrudeFlat(footprint(), SOLE_TOP - 0.02, 0.01), sole);
-  const foxing = new THREE.Mesh(extrudeFlat(footprint(1.035), 0.007, 0), stripe);
-  foxing.position.y = SOLE_TOP * 0.52;
+  // Même contour, biseau un peu plus large : le filet dépasse d'un millimètre partout, sans scintiller.
+  const foxing = new THREE.Mesh(extrudeFlat(footprint(), 0.002, 0.013), stripe);
+  foxing.position.y = SOLE_TOP * 0.5 - 0.014;
   const body = new THREE.Mesh(upperGeometry(), upper);
   // Col rembourré autour de la cheville.
   const collarAlong = -0.5;
