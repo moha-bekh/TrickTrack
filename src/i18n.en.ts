@@ -450,4 +450,5 @@ export const EN: Record<string, string> = {
   'Animation de la planche : {name}': 'Board animation: {name}',
   Lecture: 'Play',
   'Fais glisser pour tourner autour de la planche. Le rond marque le nose.': 'Drag to turn around the board. The dot marks the nose.',
+  'Style 3D': '3D style',
 };

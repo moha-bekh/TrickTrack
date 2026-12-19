@@ -102,7 +102,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
 
           {MOTIONS[trickId] && (
             <Suspense fallback={<div className="mx-4 mt-6 aspect-[4/3] rounded-[18px] border border-line bg-card" />}>
-              <TrickMotion motion={MOTIONS[trickId]} stance={stance} name={trick.name} />
+              <TrickMotion trickId={trickId} motion={MOTIONS[trickId]} stance={stance} name={trick.name} />
             </Suspense>
           )}
 
