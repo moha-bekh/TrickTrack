@@ -62,6 +62,11 @@ export function useNativeTabBar(route: string, live: boolean, visible: boolean, 
   }, [route, live, visible, collapsed]);
 }
 
+/** Cache la barre native sans passer par l'app : pour l'écran de secours, quand plus rien ne la pilote. */
+export function hideNativeTabBar() {
+  if (isNative) void GlassTabBar.update({ active: 0, live: false, visible: false, collapsed: false }).catch(() => undefined);
+}
+
 /* Écrans plein écran ouverts par-dessus la page (visionneuse photo…) : la barre native, dessinée
    au-dessus de la WebView, doit alors se cacher. */
 let overlays = 0;

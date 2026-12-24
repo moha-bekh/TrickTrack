@@ -6,6 +6,8 @@ PWA de suivi de régularité en skate (score /10 par trick × position). 100 % l
 npm install
 npm run dev        # développement
 npm test           # tests Vitest (règles de score/statut, export/import)
+npm run test:e2e   # parcours complets dans WebKit (une fois : npx playwright install webkit)
+npm run test:swift # contrat Swift ↔ TypeScript (macOS)
 npm run build      # build de production dans dist/
 npm run preview -- --host   # servir le build sur le réseau local
 ```
@@ -22,10 +24,12 @@ npm run preview -- --host   # servir le build sur le réseau local
 - `src/recap.ts` : bilan du mois (pur, testé) ; `src/recapImage.ts` dessine l'image 1080×1350 ; `src/shareImage.ts` la partage (feuille iOS / Web Share / téléchargement). Écran `#/recap[/AAAA-MM]`.
 - `src/path.ts` : le parcours de progression (tricks prérequis, étapes faites / débloquées / verrouillées, prochains tricks). Écran `#/path`.
 - `src/clipCompare.ts` : logique pure de la comparaison de deux clips (ordre, choix par défaut, frise commune, image par image) ; `src/components/ClipCompare.tsx` les lit ensemble ; écran `#/compare/<trickId>/<position>`.
-- `src/liveTaps.ts` : taps de l'écran verrouillé / de la montre → tentatives (pur, testé) ; `src/liveActivity.ts` : pont vers l'activité en direct (plugin natif LiveSession), monté une fois dans `App.tsx`.
+- `src/liveTaps.ts` : taps de l'écran verrouillé / de la montre → tentatives de leur session, même terminée (pur, testé) ; `src/liveActivity.ts` : pont vers l'activité en direct (plugin natif LiveSession), monté une fois dans `App.tsx`.
 - `src/watchTaps.ts` : annulations venues de l'Apple Watch (entrées `undoes` de la file de taps → tentatives à supprimer). App montre : `ios/App/TrickTrackWatch` (SwiftUI, watchOS 10), relais iPhone `ios/App/App/WatchRelay.swift`, protocole `ios/App/Shared/WatchProtocol.swift`.
 - `src/tips.ts` + `src/components/TipJar.tsx` : pourboires facultatifs (StoreKit 2, plugin natif TipJar ; produits de test dans `ios/App/TrickTrack.storekit`).
 - `src/actions.ts` : les autres écritures (répertoire, clips, sauvegarde). Reçoit la base, comme `src/backup.ts`.
+- `src/backup.ts` : export / import. `src/backupRows.ts` vérifie chaque ligne d'un fichier avant qu'il ne remplace les données ; une copie de sécurité (table `safety`) permet de revenir en arrière. `src/components/CrashScreen.tsx` : écran de secours si l'affichage plante.
+- `contract/live-session.json` : exemples échangés entre TypeScript et Swift, relus par `src/contract.test.ts` et `ios/App/Shared/Tests`. Types côté Swift : `ios/App/Shared/LiveSessionWire.swift`.
 - `src/device.ts` : tout l'état local de l'appareil (adapter localStorage, ou mémoire en test).
 - `src/hooks.ts` : lectures réactives. Les écrans n'écrivent jamais directement en base.
 

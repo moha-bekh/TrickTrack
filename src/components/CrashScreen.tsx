@@ -2,7 +2,7 @@ import { Component, useEffect, useState, type ReactNode } from 'react';
 import { actions } from '../actions';
 import { t } from '../i18n';
 import { saveJson } from '../native';
-import { useHideTabBar } from '../tabbar';
+import { hideNativeTabBar } from '../tabbar';
 import { Button, fmtDate } from './ui';
 
 /**
@@ -28,10 +28,10 @@ function restart() {
 }
 
 function Rescue({ error }: { error: Error }) {
-  useHideTabBar();
   const [copy, setCopy] = useState<Awaited<ReturnType<typeof actions.safetyCopy>>>(null);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
+    hideNativeTabBar();
     actions.safetyCopy().then(setCopy, () => undefined);
   }, []);
 
