@@ -6,6 +6,7 @@ import { Icon } from '../components/icons';
 import { TrickPlateau } from '../components/PlateauCard';
 import { EvolutionChart } from '../components/EvolutionChart';
 import { pairTimeline } from '../progress';
+import { useReviewPicks } from '../reviewPrefs';
 import { Button, CertifiedBadge, HeaderAction, CertifiedSeal, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
 import { certifies } from '../certify';
 import { useAttempts, useCertified, useClips, useFocus, useLands, usePairView, useTricks } from '../hooks';
@@ -26,6 +27,7 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
 
   const allAttempts = useAttempts();
   const allLands = useLands();
+  const reviewPicks = useReviewPicks();
   const timeline = useMemo(
     () => (allAttempts && allLands ? pairTimeline(allAttempts, allLands, trickId, stance) : []),
     [allAttempts, allLands, trickId, stance],
@@ -109,6 +111,12 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
               <span className="inline-flex items-center gap-2">
                 <Icon name={isFocus ? 'check' : 'pin'} size={18} />
                 {isFocus ? t('Épinglé dans « À bosser » · retirer') : t('Épingler dans « À bosser » ({a}/{b})', { a: focus.length, b: MAX_FOCUS })}
+              </span>
+            </Button>
+            <Button className="mt-2 w-full" aria-pressed={reviewPicks.has(pair)} onClick={() => reviewPicks.toggle(pair)}>
+              <span className="inline-flex items-center gap-2">
+                <Icon name={reviewPicks.has(pair) ? 'check' : 'plus'} size={18} />
+                {reviewPicks.has(pair) ? t('Dans ma révision · retirer') : t('Ajouter à ma révision')}
               </span>
             </Button>
             {!pinnable && <p className="mt-2 text-sm text-ink-soft">{t('« À bosser » est plein ({n} max).', { n: MAX_FOCUS })}</p>}

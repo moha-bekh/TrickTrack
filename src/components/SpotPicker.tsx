@@ -5,7 +5,10 @@ import { t } from '../i18n';
 import { Icon } from './icons';
 import { cx } from './ui';
 
-/** Choix du spot : tes spots du plus récent au plus ancien, ou un nouveau. Toucher le spot choisi le retire. */
+/**
+ * Choix du spot : tes spots du plus récent au plus ancien, sur une ligne qui défile (pas de mur de pastilles
+ * quand on a beaucoup de spots), ou un nouveau. Toucher le spot choisi le retire.
+ */
 export function SpotPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
   const spots = useSpotSummaries();
   const [adding, setAdding] = useState(false);
@@ -21,7 +24,7 @@ export function SpotPicker({ value, onChange }: { value: string | null; onChange
 
   return (
     <div className="grid gap-2">
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Spot')}>
+      <div className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="radiogroup" aria-label={t('Spot')}>
         {spots.map(({ spot }) => {
           const on = spot.id === value;
           return (
@@ -31,7 +34,7 @@ export function SpotPicker({ value, onChange }: { value: string | null; onChange
               role="radio"
               aria-checked={on}
               onClick={() => onChange(on ? null : spot.id)}
-              className={cx('min-h-11 rounded-full px-4 text-[15px] font-bold', on ? 'bg-ink text-white' : 'border border-line bg-deep text-ink')}
+              className={cx('min-h-11 shrink-0 snap-start rounded-full px-4 text-[15px] font-bold whitespace-nowrap', on ? 'bg-ink text-white' : 'border border-line bg-deep text-ink')}
             >
               {spot.name}
             </button>
@@ -41,7 +44,7 @@ export function SpotPicker({ value, onChange }: { value: string | null; onChange
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-ink/40 px-4 text-[15px] font-bold text-ink"
+            className="inline-flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-full border border-dashed whitespace-nowrap border-ink/40 px-4 text-[15px] font-bold text-ink"
           >
             <Icon name="plus" size={16} />
             {spots.length ? t('Nouveau spot') : t('Ajouter un spot')}

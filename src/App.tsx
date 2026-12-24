@@ -18,6 +18,7 @@ import { SessionScreen } from './screens/SessionScreen';
 import { SkateGame, useSkateInProgress } from './screens/SkateGame';
 import { SpotDetail, Spots } from './screens/Spots';
 import { Stats } from './screens/Stats';
+import { Revision } from './screens/Revision';
 import { TrickDetail } from './screens/TrickDetail';
 import { isNative } from './native';
 import { useEngagementSync } from './engage';
@@ -73,6 +74,7 @@ function Shell() {
   else if (parts[0] === 'spot' && parts[1]) screen = <SpotDetail key={parts[1]} id={parts[1]} />;
   else if (parts[0] === 'path') screen = <Path />;
   else if (parts[0] === 'stats') screen = <Stats />;
+  else if (parts[0] === 'revision') screen = <Revision />;
   else if (parts[0] === 'belts') screen = <Belts />;
   else if (parts[0] === 'recap') screen = <Recap key={parts[1] ?? 'now'} month={parts[1]} />;
   else screen = <Home />;

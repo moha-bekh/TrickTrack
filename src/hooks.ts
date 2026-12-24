@@ -12,6 +12,7 @@ export const useTricks = () => useLiveQuery(() => db.tricks.toArray(), []);
 export const useAttempts = () => useLiveQuery(() => db.attempts.toArray(), []);
 /** Posés du mode libre. */
 export const useLands = () => useLiveQuery(() => db.lands.toArray(), []);
+export const useReviews = () => useLiveQuery(() => db.reviews.toArray(), []);
 export const useFocus = () => useLiveQuery(() => db.focus.orderBy('addedAt').toArray(), []);
 export const useSessions = () => useLiveQuery(() => db.sessions.orderBy('startedAt').reverse().toArray(), []);
 

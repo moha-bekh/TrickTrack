@@ -71,6 +71,20 @@ export interface Land {
   timestamp: number;
 }
 
+/**
+ * Une carte de révision : le trick demandé, plaqué ou non en `tries` essais (au plus le réglage).
+ * Ne sert qu'à programmer les prochaines révisions : jamais compté dans le score ni les médailles.
+ */
+export interface Review {
+  id: string;
+  sessionId: string;
+  trickId: string;
+  stance: Stance;
+  landed: boolean;
+  tries: number;
+  timestamp: number;
+}
+
 export interface Clip {
   id: string;
   trickId: string;

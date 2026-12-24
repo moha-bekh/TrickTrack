@@ -2,10 +2,10 @@ import { newId, type TrickDB } from './db';
 import { t } from './i18n';
 import { beltUpgrade } from './seed';
 import { migrateLegacySpots } from './spots';
-import type { Attempt, Focus, Land, Meta, Session, Spot, Trick } from './types';
+import type { Attempt, Focus, Land, Meta, Review, Session, Spot, Trick } from './types';
 
 export const BACKUP_FORMAT = 'tricktrack-backup';
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 
 export interface Backup {
   format: typeof BACKUP_FORMAT;
@@ -16,6 +16,8 @@ export interface Backup {
   attempts: Attempt[];
   /** Posés du mode libre (v4 ; vide pour les sauvegardes plus anciennes). */
   lands: Land[];
+  /** Cartes de révision (v5 ; vide pour les sauvegardes plus anciennes). */
+  reviews: Review[];
   focus: Focus[];
   meta: Meta[];
   spots: Spot[];
@@ -23,16 +25,17 @@ export interface Backup {
 
 /** Toutes les données sauf les vidéos, triées pour un export stable. */
 export async function exportData(db: TrickDB): Promise<Backup> {
-  const [tricks, sessions, attempts, lands, focus, meta, spots] = await Promise.all([
+  const [tricks, sessions, attempts, lands, reviews, focus, meta, spots] = await Promise.all([
     db.tricks.orderBy('id').toArray(),
     db.sessions.orderBy('startedAt').toArray(),
     db.attempts.orderBy('timestamp').toArray(),
     db.lands.orderBy('timestamp').toArray(),
+    db.reviews.orderBy('timestamp').toArray(),
     db.focus.orderBy('addedAt').toArray(),
     db.meta.orderBy('key').toArray(),
     db.spots.orderBy('name').toArray(),
   ]);
-  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: Date.now(), tricks, sessions, attempts, lands, focus, meta, spots };
+  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: Date.now(), tricks, sessions, attempts, lands, reviews, focus, meta, spots };
 }
 
 export function parseBackup(text: string): Backup {
@@ -61,6 +64,9 @@ export function parseBackup(text: string): Backup {
   // Sauvegarde v3 ou avant : pas de mode libre.
   if (data.version < 4) data.lands = [];
   if (!Array.isArray(data.lands)) throw new Error(t('Sauvegarde incomplète : « {k} » manquant.', { k: 'lands' }));
+  // Sauvegarde v4 ou avant : pas de révision.
+  if (data.version < 5) data.reviews = [];
+  if (!Array.isArray(data.reviews)) throw new Error(t('Sauvegarde incomplète : « {k} » manquant.', { k: 'reviews' }));
   return data as Backup;
 }
 
@@ -69,12 +75,13 @@ export function parseBackup(text: string): Backup {
  * Les vidéos existantes sont conservées.
  */
 export async function importData(db: TrickDB, backup: Backup): Promise<void> {
-  await db.transaction('rw', [db.tricks, db.sessions, db.attempts, db.lands, db.focus, db.meta, db.spots], async () => {
+  await db.transaction('rw', [db.tricks, db.sessions, db.attempts, db.lands, db.reviews, db.focus, db.meta, db.spots], async () => {
     await Promise.all([
       db.tricks.clear(),
       db.sessions.clear(),
       db.attempts.clear(),
       db.lands.clear(),
+      db.reviews.clear(),
       db.focus.clear(),
       db.meta.clear(),
       db.spots.clear(),
@@ -83,6 +90,7 @@ export async function importData(db: TrickDB, backup: Backup): Promise<void> {
     await db.sessions.bulkAdd(backup.sessions);
     await db.attempts.bulkAdd(backup.attempts);
     await db.lands.bulkAdd(backup.lands);
+    await db.reviews.bulkAdd(backup.reviews);
     await db.focus.bulkAdd(backup.focus);
     await db.meta.bulkAdd(backup.meta);
     await db.spots.bulkAdd(backup.spots);

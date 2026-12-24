@@ -22,6 +22,15 @@ export const MIN_ATTEMPTS_PER_SESSION = 5;
 
 /** Un couple solide/acquis non tenté depuis ce nombre de jours part en révision. */
 export const REVISION_DAYS = 21;
+/** Révision : jours avant le retour d'un trick selon sa boîte (0 = revient à la prochaine révision). */
+export const REVIEW_INTERVALS = [0, 2, 5, 12, 25, 50];
+/** Un trick posé mais jamais révisé est proposé tant de jours après sa dernière activité. */
+export const REVIEW_FIRST_DAYS = 7;
+/** Réglages par défaut : essais par trick, tricks par révision. */
+export const REVIEW_TRIES_DEFAULT = 3;
+export const REVIEW_SIZE_DEFAULT = 10;
+export const REVIEW_TRIES_OPTIONS = [1, 2, 3, 5];
+export const REVIEW_SIZE_OPTIONS = [5, 10, 15, 20];
 
 /** Essais minimum sur un couple à un spot pour le classer dans « ce qui passe le mieux ici ». */
 export const SPOT_MIN_ATTEMPTS = 5;

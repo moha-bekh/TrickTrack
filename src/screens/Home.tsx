@@ -148,6 +148,12 @@ export function Home() {
           <Icon name="arrowRight" size={16} />
         </a>
 
+        <a href="#/revision" className={ROW}>
+          <span className="eyebrow w-20 shrink-0">{t('Révision')}</span>
+          <span className="ml-auto truncate text-sm font-bold">{t('Plaque le trick demandé')}</span>
+          <Icon name="arrowRight" size={16} />
+        </a>
+
         <a href="#/stats" className={ROW}>
           <span className="eyebrow w-20 shrink-0">{t('Stats')}</span>
           <span className="ml-auto truncate text-sm font-bold">{t('Ton évolution')}</span>

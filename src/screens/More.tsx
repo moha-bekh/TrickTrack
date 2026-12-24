@@ -2,33 +2,30 @@ import { useEffect, useRef, useState } from 'react';
 import { actions } from '../actions';
 import { parseBackup } from '../backup';
 import { saveJson } from '../native';
-import { Button, Empty, ScoreCell, Section, Segmented, TopBar, cx, daysAgo } from '../components/ui';
+import { Button, Section, Segmented, TopBar, cx, daysAgo } from '../components/ui';
 import { askReminderPermission, reminderPermission, useReminderSettings, useWeekGoal, type ReminderPermission } from '../engage';
 import { isNative } from '../native';
 import { DEVICE_KEYS, device, useDevice } from '../device';
-import { trickMap, useClipCount, useStats } from '../hooks';
+import { useClipCount, useStats } from '../hooks';
 import * as R from '../rules';
 import { go } from '../router';
+import { REVIEW_SOURCES } from '../revision';
+import { REVIEW_SOURCE_LABEL, useReviewPrefs } from '../reviewPrefs';
 import { Icon } from '../components/icons';
 import { THEMES, THEME_IDS, THEME_LABEL, useTheme } from '../theme';
-import { pairKey, revisionList } from '../stats';
 import { LANGS, lang, locale, setLang, t, tn, type Lang } from '../i18n';
-import { STANCE_LABEL } from '../types';
 import { TipJar } from '../components/TipJar';
 
 export function More() {
   const { tricks, stats } = useStats();
   if (!tricks || !stats) return null;
-  const byId = trickMap(tricks);
-  const revision = revisionList(tricks, stats);
 
   return (
     <div>
       <TopBar title={t('Réglages & données')} meta={`TrickTrack v${__APP_VERSION__}`} />
       <WeekGoal />
+      <ReviewSettings />
       <Reminders />
-      <Theme />
-      <Language />
       <Section title={t('Répertoire')}>
         <Button arrow className="w-full" onClick={() => go('/tricks')}>
           {t('Gérer le répertoire')}
@@ -37,27 +34,10 @@ export function More() {
           {t('Mes spots')}
         </Button>
       </Section>
-      <Section title={t('Révision · non tentés depuis {n} j', { n: R.REVISION_DAYS })}>
-        {revision.length === 0 ? (
-          <Empty>{t('Rien à réviser : tous tes couples solides ont été tentés récemment.')}</Empty>
-        ) : (
-          <ul className="divide-y divide-line border-y border-line">
-            {revision.map((p) => (
-              <li key={pairKey(p.trickId, p.stance)}>
-                <button type="button" onClick={() => go(`/trick/${p.trickId}/${p.stance}`)} className="flex w-full items-center gap-3 py-2 text-left active:bg-card-soft">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-bold">{byId.get(p.trickId)?.name}</div>
-                    <div className="eyebrow">{STANCE_LABEL[p.stance]} · {p.lastAt && daysAgo(p.lastAt)}</div>
-                  </div>
-                  <ScoreCell score={p.score} status={p.status} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
       <Backup />
       <Storage />
+      <Theme />
+      <Language />
       <Section title={t('Règles de calcul')}>
         <ul className="grid gap-2 text-ink-soft">
           <li>{t("Score = réussites sur les {n} dernières tentatives (ramené sur 10 s'il y en a moins).", { n: R.SCORE_WINDOW })}</li>
@@ -139,6 +119,40 @@ function Storage() {
           {t('Protéger mes données')}
         </Button>
       )}
+    </Section>
+  );
+}
+
+/** Réglages de la révision (flashcards) : essais par trick, taille du paquet, d'où viennent les tricks. */
+function ReviewSettings() {
+  const p = useReviewPrefs();
+  return (
+    <Section title={t('Révision')}>
+      <div className="grid gap-4 rounded-[18px] border border-line bg-card p-4">
+        <p className="text-sm text-ink-soft">{t('L’app te demande un trick, tu as quelques essais pour le plaquer. Ça ne touche pas à ton score ni à tes médailles.')}</p>
+        <div className="grid gap-2">
+          <div className="font-bold">{tn(p.tries, '{n} essai par trick', '{n} essais par trick')}</div>
+          <Segmented size="sm" label={t('Essais par trick')} value={String(p.tries)} onChange={(v) => p.setTries(Number(v))} options={R.REVIEW_TRIES_OPTIONS.map((n) => ({ value: String(n), label: String(n) }))} />
+        </div>
+        <div className="grid gap-2">
+          <div className="font-bold">{tn(p.size, '{n} trick par révision', '{n} tricks par révision')}</div>
+          <Segmented size="sm" label={t('Tricks par révision')} value={String(p.size)} onChange={(v) => p.setSize(Number(v))} options={R.REVIEW_SIZE_OPTIONS.map((n) => ({ value: String(n), label: String(n) }))} />
+        </div>
+        <div className="grid gap-2">
+          <div className="font-bold">{t('Tricks proposés')}</div>
+          <Segmented size="sm" label={t('Tricks proposés')} value={p.source} onChange={p.setSource} options={REVIEW_SOURCES.map((s) => ({ value: s, label: REVIEW_SOURCE_LABEL[s] }))} />
+          <p className="text-sm text-ink-soft">
+            {p.source === 'picks'
+              ? t('Seulement les tricks que tu as ajoutés depuis leur fiche.')
+              : p.source === 'stats'
+                ? t('Les tricks que tu as déjà posés, en commençant par ceux qui n’ont pas été révisés depuis longtemps.')
+                : t('Tes tricks déjà posés, plus ceux que tu as ajoutés depuis leur fiche.')}
+          </p>
+        </div>
+        <Button arrow className="w-full" onClick={() => go('/revision')}>
+          {t('Lancer une révision')}
+        </Button>
+      </div>
     </Section>
   );
 }

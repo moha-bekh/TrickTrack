@@ -27,6 +27,11 @@ export const DEVICE_KEYS = {
   lastExport: 'tt.lastExport',
   /** Thème de couleur choisi. */
   theme: 'tt.theme',
+  /** Révision : essais par trick, tricks par révision, source du paquet, sélection perso. */
+  reviewTries: 'tt.reviewTries',
+  reviewSize: 'tt.reviewSize',
+  reviewSource: 'tt.reviewSource',
+  reviewPicks: 'tt.reviewPicks',
   /** Langue choisie. */
   lang: 'tt.lang',
   /** Objectif de jours roulés par semaine pour la série (1 à 7). */
