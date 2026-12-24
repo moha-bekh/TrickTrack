@@ -190,6 +190,16 @@ export const EN: Record<string, string> = {
   'Remplacer toutes les données actuelles par cette sauvegarde ({s} sessions, {a} tentatives) ? Les vidéos sont conservées.':
     'Replace all current data with this backup ({s} sessions, {a} attempts)? Videos are kept.',
   'Import terminé.': 'Import done.',
+  'Sauvegarde abîmée : « {k} », ligne {n}.': 'Damaged backup: “{k}”, row {n}.',
+  'Remettre les données d’avant l’import': 'Bring back the data from before the import',
+  'Remettre les données du {when} ({s} sessions, {a} tentatives) ? Celles d’aujourd’hui sont gardées à leur place.':
+    'Bring back the data from {when} ({s} sessions, {a} attempts)? Today’s data is kept in its place.',
+  'Données remises.': 'Data brought back.',
+  'Oups, un trick raté': 'Oops, bailed that one',
+  'L’app a rencontré un problème. Tes données sont toujours sur le téléphone.': 'The app hit a problem. Your data is still on your phone.',
+  'Relancer l’app': 'Restart the app',
+  'Exporter mes données': 'Export my data',
+  'Impossible : {msg}': 'Failed: {msg}',
   'Import impossible : {msg}': 'Import failed: {msg}',
   'Sauvegarde JSON (hors vidéos)': 'JSON backup (videos excluded)',
   Exporter: 'Export',

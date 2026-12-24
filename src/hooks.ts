@@ -1,6 +1,7 @@
 /** Lectures réactives de la base (useLiveQuery) et dérivations mémorisées. Aucune écriture ici. */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
+import { safetySummary } from './backup';
 import { db, META_KEYS, type BlackBelt } from './db';
 import { certifiedPairs } from './certify';
 import { spotStats, spotSummaries } from './spots';
@@ -125,3 +126,6 @@ export function usePlateau(trickId: string, stance: Stance): Plateau | null | un
   const list = usePlateaus();
   return list && (list.find((p) => p.trickId === trickId && p.stance === stance) ?? null);
 }
+
+/** Résumé de la copie faite avant le dernier import (null s'il n'y en a pas). */
+export const useSafetyCopy = () => useLiveQuery(() => safetySummary(db), []);

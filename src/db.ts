@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { SEED_TRICKS, beltUpgrade } from './seed';
 import { migrateLegacySpots } from './spots';
+import type { Backup } from './backup';
 import type { Attempt, Clip, Focus, Land, Meta, Review, Session, Spot, SpotPhoto, Trick } from './types';
 
 export const SCHEMA_V1 = {
@@ -10,6 +11,11 @@ export const SCHEMA_V1 = {
   clips: 'id, [trickId+stance], sessionId, createdAt',
   focus: '[trickId+stance], addedAt',
 };
+
+export interface SafetyCopy {
+  id: string;
+  backup: Backup;
+}
 
 export class TrickDB extends Dexie {
   tricks!: EntityTable<Trick, 'id'>;
@@ -22,6 +28,8 @@ export class TrickDB extends Dexie {
   meta!: EntityTable<Meta, 'key'>;
   spots!: EntityTable<Spot, 'id'>;
   spotPhotos!: EntityTable<SpotPhoto, 'id'>;
+  /** Copie des données d'avant le dernier import. Jamais exportée. */
+  safety!: EntityTable<SafetyCopy, 'id'>;
 
   constructor(name = 'tricktrack') {
     super(name);
@@ -50,6 +58,8 @@ export class TrickDB extends Dexie {
     this.version(5).stores({ lands: 'id, sessionId, [trickId+stance], timestamp' });
     // v6 : cartes de révision (nouvelle table, rien à convertir).
     this.version(6).stores({ reviews: 'id, sessionId, [trickId+stance], timestamp' });
+    // v7 : copie de sécurité avant import (nouvelle table, rien à convertir).
+    this.version(7).stores({ safety: 'id' });
     // Données de départ, uniquement à la création de la base (déjà au format v2).
     this.on('populate', (tx) => {
       tx.table('tricks').bulkAdd(SEED_TRICKS);

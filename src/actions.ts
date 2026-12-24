@@ -3,7 +3,7 @@
  * Reçoit la base et la session en direct : testable sur une base vierge, comme backup.ts.
  * Le cycle de vie des sessions est dans session.ts.
  */
-import { exportData, importData, type Backup } from './backup';
+import { exportData, parseBackup, readSafetyCopy, replaceData, safetySummary, type Backup } from './backup';
 import { db as appDb, META_KEYS, newId, type BlackBelt, type TrickDB } from './db';
 import { setFocusOrder, pruneFocus, togglePin, type PinResult } from './focus';
 import { live as appLive, type LiveSession } from './session';
@@ -93,10 +93,23 @@ export function createActions(db: TrickDB, live: LiveSession) {
 
     exportBackup: (): Promise<Backup> => exportData(db),
 
-    /** Remplace toutes les données par la sauvegarde ; l'état de session en direct est oublié. */
+    /** Remplace toutes les données par la sauvegarde (copie de sécurité d'abord) ; l'état de session en direct est oublié. */
     async importBackup(backup: Backup) {
-      await importData(db, backup);
+      await replaceData(db, backup);
       live.reset();
+    },
+
+    /** Résumé de la copie faite avant le dernier import, ou null s'il n'y en a pas. */
+    safetyCopy: () => safetySummary(db),
+
+    /** Remet les données d'avant le dernier import ; celles d'aujourd'hui deviennent la copie. false s'il n'y a rien à remettre. */
+    async restoreSafetyCopy(): Promise<boolean> {
+      const copy = await readSafetyCopy(db);
+      if (!copy) return false;
+      // Relue comme un fichier : une copie faite par une version plus ancienne est convertie, une copie abîmée refusée.
+      await replaceData(db, parseBackup(JSON.stringify(copy)));
+      live.reset();
+      return true;
     },
   };
 }

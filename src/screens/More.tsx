@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { actions } from '../actions';
 import { parseBackup } from '../backup';
 import { saveJson } from '../native';
-import { Button, Section, Segmented, TopBar, cx, daysAgo } from '../components/ui';
+import { Button, Section, Segmented, TopBar, cx, daysAgo, fmtDate } from '../components/ui';
 import { askReminderPermission, reminderPermission, useReminderSettings, useWeekGoal, type ReminderPermission } from '../engage';
 import { isNative } from '../native';
 import { DEVICE_KEYS, device, useDevice } from '../device';
-import { useClipCount, useStats } from '../hooks';
+import { useClipCount, useSafetyCopy, useStats } from '../hooks';
 import * as R from '../rules';
 import { go } from '../router';
 import { REVIEW_SOURCES } from '../revision';
@@ -83,6 +83,18 @@ function Backup() {
     }
   };
 
+  const copy = useSafetyCopy();
+  const doRestore = async () => {
+    if (!copy) return;
+    if (!confirm(t('Remettre les données du {when} ({s} sessions, {a} tentatives) ? Celles d’aujourd’hui sont gardées à leur place.', { when: fmtDate(copy.at), s: copy.sessions, a: copy.attempts }))) return;
+    try {
+      await actions.restoreSafetyCopy();
+      setMsg({ ok: true, text: t('Données remises.') });
+    } catch (err) {
+      setMsg({ ok: false, text: t('Impossible : {msg}', { msg: (err as Error).message }) });
+    }
+  };
+
   const [last] = useDevice<number | null>(DEVICE_KEYS.lastExport, null);
   return (
     <Section title={t('Sauvegarde JSON (hors vidéos)')}>
@@ -92,6 +104,7 @@ function Backup() {
       </div>
       <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={doImport} />
       <p className="mt-2 text-sm text-ink-soft">{t("Dernier export : {when}. L'import remplace tout.", { when: last ? daysAgo(last) : t('jamais') })}</p>
+      {copy && <Button className="mt-2 w-full" onClick={doRestore}>{t('Remettre les données d’avant l’import')}</Button>}
       {msg && <p className={msg.ok ? 'mt-2 font-bold text-landed' : 'mt-2 font-bold text-missed'}>{msg.text}</p>}
     </Section>
   );
