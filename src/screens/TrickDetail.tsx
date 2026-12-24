@@ -4,7 +4,6 @@ import { canPin, isPinned } from '../focus';
 import { live, useActiveSession } from '../session';
 import { Icon } from '../components/icons';
 import { TrickPlateau } from '../components/PlateauCard';
-import { EvolutionChart } from '../components/EvolutionChart';
 import { pairTimeline } from '../progress';
 import { useReviewPicks } from '../reviewPrefs';
 import { Button, CertifiedBadge, HeaderAction, CertifiedSeal, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
@@ -17,6 +16,8 @@ import { formatScore, pairKey } from '../stats';
 import { MOTIONS } from '../trickMotion';
 import { BELT_LABEL, CATEGORY_LABEL, STANCES, STANCE_LABEL, type Clip, type Stance } from '../types';
 
+// Recharts ne sert qu'ici : chargé avec le graphique, pas au lancement de l'app.
+const EvolutionChart = lazy(() => import('../components/EvolutionChart').then((m) => ({ default: m.EvolutionChart })));
 const TrickMotion = lazy(() => import('../components/TrickMotion'));
 
 export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stance }) {
@@ -134,7 +135,9 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
             {timeline.length === 0 ? (
               <Empty>{t('Le graphique apparaîtra après ta première séance sur ce trick.')}</Empty>
             ) : (
-              <EvolutionChart points={timeline} />
+              <Suspense fallback={<div className="h-56" />}>
+                <EvolutionChart points={timeline} />
+              </Suspense>
             )}
           </Section>
 
