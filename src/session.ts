@@ -17,7 +17,7 @@ import { trickMap, useAttempts, useFocus, useLands, useTricks } from './hooks';
 import { indexAttempts, leastLanded, pairKey, pairStats, pairView, type PairView, type WarmupItem } from './stats';
 import type { Status } from './rules';
 import { samePair, type Attempt, type Focus, type Land, type Pair, type Session, type Trick } from './types';
-import { applyTaps } from './liveTaps';
+import { applyTaps, tapAttemptId } from './liveTaps';
 import { splitUndos, type QueuedTap } from './watchTaps';
 
 export interface WarmupProgress {
@@ -349,25 +349,38 @@ export function createLiveSession(db: TrickDB, store: DeviceStore) {
     },
 
     /**
-     * Taps de l'écran verrouillé ou de la montre → tentatives de la session active, à l'heure du tap.
+     * Taps de l'écran verrouillé ou de la montre → tentatives de leur session, à l'heure du tap.
+     * Un tap peut arriver après la fin de la session (montre hors de portée) : il y compte quand même.
      * Idempotent : chaque tap donne la tentative « tap-<id> » (bulkPut), rejouer un tap ne double rien.
+     * Mode libre : un « posé » devient un posé libre, un « raté » est ignoré. Le mode est celui du tap ; s'il manque
+     * (ancienne version), celui de la session en cours, et libre pour une session terminée (le score ne bouge pas).
      * Entrées d'annulation de la montre (undoes) : supprime la tentative « tap-<undoes> ».
-     * Taps d'une autre session (ou sans session active) ignorés. N'utilise pas `this` (passé en callback).
+     * Taps d'une session supprimée ignorés. N'utilise pas `this` (passé en callback).
      */
-    async recordTaps(queue: QueuedTap[]): Promise<Attempt[]> {
+    async recordTaps(queue: QueuedTap[]): Promise<(Attempt | Land)[]> {
       const { taps, undone } = splitUndos(queue);
-      if (undone.length) await Promise.all([db.attempts.bulkDelete(undone), db.lands.bulkDelete(undone)]);
-      const s = await active();
+      const current = await active();
       const state = await own();
-      const list = applyTaps(taps, s, currentPair(state), await db.tricks.toArray());
-      if (state?.exam) {
-        if (list.length) await db.attempts.bulkPut(list);
-        return list;
+      const tricks = await db.tricks.toArray();
+      const modes = new Map(taps.map((tap) => [tapAttemptId(tap), tap.free]));
+      const attempts: Attempt[] = [];
+      const lands: Land[] = [];
+      for (const session of await db.sessions.bulkGet([...new Set(taps.map((tap) => tap.sessionId))])) {
+        if (!session) continue;
+        const running = session.id === current?.id;
+        for (const attempt of applyTaps(taps, session, running ? currentPair(state) : null, tricks)) {
+          const free = modes.get(attempt.id) ?? !(running && state?.exam);
+          const { landed, ...land } = attempt;
+          if (!free) attempts.push(attempt);
+          else if (landed) lands.push(land);
+        }
       }
-      // Mode libre : un « posé » de la montre ou de l'écran verrouillé devient un posé libre, un « raté » est ignoré.
-      const lands: Land[] = list.filter((a) => a.landed).map(({ landed: _l, ...l }) => l);
-      if (lands.length) await db.lands.bulkPut(lands);
-      return list.filter((a) => a.landed);
+      await db.transaction('rw', db.attempts, db.lands, async () => {
+        await Promise.all([db.attempts.bulkDelete(undone), db.lands.bulkDelete(undone)]);
+        await db.attempts.bulkPut(attempts);
+        await db.lands.bulkPut(lands);
+      });
+      return [...attempts, ...lands];
     },
 
     /** Annule la dernière action de la session active : essai d'exam ou posé libre, le plus récent des deux. */

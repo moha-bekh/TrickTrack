@@ -1,0 +1,14 @@
+{
+  "states": {
+    "exam": { "trick": "Ollie R", "trickId": "ollie", "stance": "regular", "sessionAttempts": 4, "sessionLanded": 2, "pairAttempts": 3, "pairLanded": 2, "score": "7/10", "free": false },
+    "free": { "trick": "Ollie R", "trickId": "ollie", "stance": "regular", "sessionAttempts": 3, "sessionLanded": 3, "pairAttempts": 2, "pairLanded": 2, "score": "×9", "free": true },
+    "noPair": { "trick": "Choisis un trick", "sessionAttempts": 0, "sessionLanded": 0, "pairAttempts": 0, "pairLanded": 0, "score": "–", "free": true }
+  },
+  "taps": [
+    { "id": "lock-exam-missed", "sessionId": "s1", "landed": false, "timestamp": 1734520000123, "trickId": "ollie", "stance": "regular", "source": "lock", "free": false },
+    { "id": "watch-free-landed", "sessionId": "s1", "landed": true, "timestamp": 1734520001000, "trickId": "ollie", "stance": "fakie", "source": "watch", "free": true },
+    { "id": "old-version", "sessionId": "s1", "landed": true, "timestamp": 1734520002000 },
+    { "id": "cancelled", "sessionId": "s1", "landed": true, "timestamp": 1734520003000, "trickId": "ollie", "stance": "regular", "source": "watch", "free": false },
+    { "id": "undo-cancelled", "sessionId": "s1", "landed": true, "timestamp": 1734520004000, "trickId": "ollie", "stance": "regular", "source": "watch", "free": false, "undoes": "cancelled" }
+  ]
+}

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		02EFA4105F9DF7075F819853 /* LiveSessionShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */; };
+		A1C0DE00000000000000F001 /* LiveSessionWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE00000000000000F003 /* LiveSessionWire.swift */; };
 		152939DDE0A634B67A8C9C53 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4DC9D915335CD5AE5259315F /* Assets.xcassets */; };
 		18B6C7C388CC19764B7D14D4 /* TipJarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF7458E4C345E8C74FDBB0BC /* TipJarPlugin.swift */; };
 		21960C19C256C6E95BCDE5A1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 84F5F55F986FB4949A017FCE /* WidgetKit.framework */; };
@@ -29,6 +30,7 @@
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		990F4274D3B228F385B57F15 /* LiveSessionShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */; };
+		A1C0DE00000000000000F002 /* LiveSessionWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE00000000000000F003 /* LiveSessionWire.swift */; };
 		9CDCAADA3EB6DEAB50A11109 /* LiveSessionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FA1B9D53C05E5D8E56DF05B /* LiveSessionPlugin.swift */; };
 		A04044A39E83F2745200B8C2 /* TrickTrackWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 426E2A43493C3981208B06EF /* TrickTrackWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B2E210B48A3D5EFECAB4C08E /* TrickTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 1A5F4ED722225176DC14D9C6 /* TrickTrackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -114,6 +116,7 @@
 		D46EC249665A5E99BE1312F2 /* fr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D811FE03664ACB17BC93B947 /* WatchModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchModel.swift; sourceTree = "<group>"; };
 		DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveSessionShared.swift; sourceTree = "<group>"; };
+		A1C0DE00000000000000F003 /* LiveSessionWire.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveSessionWire.swift; sourceTree = "<group>"; };
 		DF7458E4C345E8C74FDBB0BC /* TipJarPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TipJarPlugin.swift; sourceTree = "<group>"; };
 		E44F251297C4ACB76C2D87E0 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EA1584B7751C2AD71DAC215A /* TrickTrackWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrickTrackWidget.swift; sourceTree = "<group>"; };
@@ -230,6 +233,7 @@
 			isa = PBXGroup;
 			children = (
 				DD2CB9BE61F63E20F248ECCD /* LiveSessionShared.swift */,
+				A1C0DE00000000000000F003 /* LiveSessionWire.swift */,
 				114A763F154D980070F3FB24 /* WatchProtocol.swift */,
 			);
 			name = Shared;
@@ -402,6 +406,7 @@
 			files = (
 				532F6CEC059F330FFCF510AC /* TrickTrackWidget.swift in Sources */,
 				990F4274D3B228F385B57F15 /* LiveSessionShared.swift in Sources */,
+				A1C0DE00000000000000F002 /* LiveSessionWire.swift in Sources */,
 				E52AA259CA0E4B42FD29C84F /* LiveActivityWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -415,6 +420,7 @@
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				02EFA4105F9DF7075F819853 /* LiveSessionShared.swift in Sources */,
+				A1C0DE00000000000000F001 /* LiveSessionWire.swift in Sources */,
 				18B6C7C388CC19764B7D14D4 /* TipJarPlugin.swift in Sources */,
 				9CDCAADA3EB6DEAB50A11109 /* LiveSessionPlugin.swift in Sources */,
 				5DFAD32796E64785052C6920 /* WatchProtocol.swift in Sources */,

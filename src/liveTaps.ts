@@ -2,7 +2,7 @@
  * Taps venus de l'écran verrouillé (Live Activity) ou de la montre : logique pure, sans base ni natif.
  *
  * - Un tap est posé par le natif dans une file de l'App Group (format : ios/App/Shared/LiveSessionShared.swift).
- * - applyTaps les transforme en tentatives de la session active. Chaque tap donne la tentative « tap-<id> » :
+ * - applyTaps les transforme en tentatives de leur session, même terminée (montre restée loin du téléphone). Chaque tap donne la tentative « tap-<id> » :
  *   rejouer un tap (plantage entre l'écriture et l'acquittement) écrase la même tentative au lieu d'en créer une
  *   seconde. À écrire avec db.attempts.bulkPut.
  * - activityState construit l'état affiché par l'activité à partir de la vue de session.
@@ -21,6 +21,8 @@ export interface LiveTap {
   trickId?: string;
   stance?: string;
   source?: 'lock' | 'watch' | string;
+  /** Mode au moment du tap : libre (true) ou exam (false). Absent sur les taps d'une ancienne version. */
+  free?: boolean;
 }
 
 /** État affiché par l'activité (ContentState côté Swift). */
@@ -45,14 +47,14 @@ const isStance = (s: string | undefined): s is Stance => !!s && (STANCES as stri
 
 /**
  * Tentatives à enregistrer pour ces taps.
- * - Seuls les taps de `session` comptent, et seulement si elle est en cours (taps d'une autre session ignorés).
- * - Couple : celui du tap, sinon `currentPair` ; sans couple, le tap est ignoré.
+ * - Seuls les taps de `session` comptent (taps d'une autre session ignorés).
+ * - Couple : celui du tap, sinon `currentPair` ; sans couple, le tap est ignoré. Session terminée : passer null.
  * - Avec `tricks`, un couple invalide (trick inconnu, archivé, position non proposée) est ignoré.
  * - Horodatage du tap, jamais avant le début de la session ; ordre chronologique, horodatages strictement croissants.
  * - Un même id n'est compté qu'une fois.
  */
 export function applyTaps(taps: LiveTap[], session: Session | null, currentPair: Pair | null, tricks?: Trick[]): Attempt[] {
-  if (!session || session.endedAt) return [];
+  if (!session) return [];
   const byId = tricks ? new Map(tricks.map((t) => [t.id, t])) : null;
   const seen = new Set<string>();
   const out: Attempt[] = [];

@@ -118,11 +118,11 @@ public class LiveSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: Taps
 
     @objc func drainTaps(_ call: CAPPluginCall) {
-        call.resolve(["taps": TapQueue.drain().map(Self.js)])
+        call.resolve(["taps": TapQueue.drain().map(\.jsObject)])
     }
 
     @objc func peekTaps(_ call: CAPPluginCall) {
-        call.resolve(["taps": TapQueue.peek().map(Self.js)])
+        call.resolve(["taps": TapQueue.peek().map(\.jsObject)])
     }
 
     @objc func ackTaps(_ call: CAPPluginCall) {
@@ -139,14 +139,5 @@ public class LiveSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         // A watch undo removed a tap the app was storing: its undo entry is now queued.
         if late { DispatchQueue.main.async { NotificationCenter.default.post(name: .trickTrackTapsAvailable, object: nil) } }
-    }
-
-    private static func js(_ tap: LiveTap) -> JSObject {
-        var o: JSObject = ["id": tap.id, "sessionId": tap.sessionId, "landed": tap.landed, "timestamp": tap.timestamp]
-        if let v = tap.trickId { o["trickId"] = v }
-        if let v = tap.stance { o["stance"] = v }
-        if let v = tap.source { o["source"] = v }
-        if let v = tap.undoes { o["undoes"] = v }
-        return o
     }
 }

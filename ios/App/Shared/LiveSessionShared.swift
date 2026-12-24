@@ -4,16 +4,19 @@
 // A JSON array (UTF-8 string) of taps waiting to become Attempts in the app's database:
 //
 //   [{ "id": "UUID", "sessionId": "…", "landed": true, "timestamp": 1734520000123,
-//      "trickId": "…"?, "stance": "regular|fakie|nollie|switch"?, "source": "lock|watch"? }]
+//      "trickId": "…"?, "stance": "regular|fakie|nollie|switch"?, "source": "lock|watch"?,
+//      "free": true? }]
 //
 // - id: unique per tap (UUID). The app turns a tap into the Attempt "tap-<id>", so replaying a tap
 //   never creates a second attempt (bulkPut overwrites).
 // - timestamp: milliseconds since 1970, when the rider tapped (the attempt keeps this time).
 // - trickId/stance: the pair shown when the rider tapped (copied from the activity's base state).
 //   Absent: the app uses the session's current pair.
+// - free: mode shown when the rider tapped (true: free, false: exam), so a tap read later still counts the right way.
 // - undoes: present on an UNDO entry (Apple Watch "undo last tap" when the tap was already taken by the app):
 //   the app deletes the attempt "tap-<undoes>" instead of recording one. landed/trickId/stance are those of
 //   the cancelled tap (so the optimistic tallies can subtract it). See WatchProtocol.swift.
+// The types live in LiveSessionWire.swift.
 // Writers append under TapQueue.lock (Live Activity intent, Watch relay: all run in the app process).
 // The app reads with peek() then ack(ids) (crash-safe), or drain() (read and clear atomically).
 //
@@ -41,47 +44,12 @@ extension Notification.Name {
 
 @available(iOS 16.1, *)
 struct TrickTrackSessionAttributes: ActivityAttributes {
-    public struct ContentState: Codable, Hashable {
-        /// "Kickflip R": trick name and stance initial, already formatted by the app.
-        var trick: String
-        var trickId: String?
-        var stance: String?
-        var sessionAttempts: Int
-        var sessionLanded: Int
-        /// Attempts / landed on the current pair in this session.
-        var pairAttempts: Int
-        var pairLanded: Int
-        /// "7/10" or "–", formatted by the app ("×12" in free mode).
-        var score: String
-        /// Free mode: only landings count, no Raté button. Optional so older states still decode.
-        var free: Bool?
-
-        var hasPair: Bool { trickId != nil && stance != nil }
-        var isFree: Bool { free ?? false }
-    }
+    typealias ContentState = LiveContentState
 
     var sessionId: String
 }
 
 // MARK: - Tap queue
-
-struct LiveTap: Codable, Equatable {
-    var id: String
-    var sessionId: String
-    var landed: Bool
-    var timestamp: Double
-    var trickId: String?
-    var stance: String?
-    var source: String?
-    /// Undo entry: id of the tap to cancel (attempt "tap-<undoes>"). nil for a normal tap.
-    var undoes: String?
-}
-
-@available(iOS 16.1, *)
-struct LiveBase: Codable {
-    var sessionId: String
-    var state: TrickTrackSessionAttributes.ContentState
-}
 
 enum TapQueue {
     static let key = "pendingTaps"
@@ -134,7 +102,7 @@ enum TapQueue {
     private static func undoEntry(for tap: LiveTap) -> LiveTap {
         LiveTap(id: "undo-\(tap.id)", sessionId: tap.sessionId, landed: tap.landed,
                 timestamp: (Date().timeIntervalSince1970 * 1000).rounded(),
-                trickId: tap.trickId, stance: tap.stance, source: tap.source, undoes: tap.id)
+                trickId: tap.trickId, stance: tap.stance, source: tap.source, free: tap.free, undoes: tap.id)
     }
 
     /// Cancels a tap: removed from the queue if it is still there, otherwise an undo entry is queued
@@ -246,7 +214,7 @@ struct LogAttemptIntent: LiveActivityIntent {
         TapQueue.append(LiveTap(
             id: UUID().uuidString, sessionId: sessionId, landed: landed,
             timestamp: (Date().timeIntervalSince1970 * 1000).rounded(),
-            trickId: base.state.trickId, stance: base.state.stance, source: "lock"))
+            trickId: base.state.trickId, stance: base.state.stance, source: "lock", free: base.state.isFree))
         await LiveActivities.refresh()
         await MainActor.run { NotificationCenter.default.post(name: .trickTrackTapsAvailable, object: nil) }
         return .result()

@@ -69,13 +69,10 @@ final class WatchRelay: NSObject, WCSessionDelegate {
         switch event.kind {
         case .tap:
             if queue.sync(execute: { cancelled.contains(event.id) }) { return false }
-            guard #available(iOS 16.1, *), let base = TapQueue.loadBase(), base.sessionId == event.sessionId else { return false }
-            let trickId = event.trickId ?? base.state.trickId
-            let stance = event.stance ?? base.state.stance
-            guard trickId != nil, stance != nil else { return false }
-            TapQueue.append(LiveTap(
+            guard #available(iOS 16.1, *), let tap = LiveTap.fromWatch(
                 id: event.id, sessionId: event.sessionId, landed: event.landed, timestamp: event.timestamp,
-                trickId: trickId, stance: stance, source: "watch"))
+                trickId: event.trickId, stance: event.stance, free: event.free, base: TapQueue.loadBase()) else { return false }
+            TapQueue.append(tap)
             return true
         case .undo:
             guard let target = event.target else { return false }
@@ -86,7 +83,7 @@ final class WatchRelay: NSObject, WCSessionDelegate {
             }
             return TapQueue.undo(target, fallback: LiveTap(
                 id: target, sessionId: event.sessionId, landed: event.landed, timestamp: event.timestamp,
-                trickId: event.trickId, stance: event.stance, source: "watch"))
+                trickId: event.trickId, stance: event.stance, source: "watch", free: event.free))
         }
     }
 

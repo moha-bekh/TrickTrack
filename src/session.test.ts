@@ -335,4 +335,76 @@ describe('session en direct : taps de l’écran verrouillé et de la montre', (
     await live.recordTaps([{ id: 'undo-a', undoes: 'a', sessionId: id, landed: false, timestamp: now + 1 }]);
     expect(await db.attempts.count()).toBe(0);
   });
+
+  it('un tap reçu après la fin compte dans sa session, selon le mode où il a été fait', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: ollie });
+    const now = Date.now();
+    await live.finish();
+    const late = [
+      { id: 'a', sessionId: id, landed: false, timestamp: now + 1, ...kickflip, free: false },
+      { id: 'b', sessionId: id, landed: true, timestamp: now + 2, ...kickflip, free: true },
+      { id: 'c', sessionId: id, landed: false, timestamp: now + 3, ...kickflip, free: true },
+    ];
+    await live.recordTaps(late);
+    await live.recordTaps(late); // rejoué
+    expect(await db.attempts.toArray()).toEqual([{ id: 'tap-a', sessionId: id, ...kickflip, landed: false, timestamp: now + 1 }]);
+    expect(await db.lands.toArray()).toEqual([{ id: 'tap-b', sessionId: id, ...kickflip, timestamp: now + 2 }]);
+    expect(await live.active()).toBeNull(); // la session reste terminée
+  });
+
+  it('un tap tardif va dans sa session, pas dans celle en cours', async () => {
+    const { db, live } = setup();
+    const first = await live.start({ pair: ollie });
+    const now = Date.now();
+    await live.finish();
+    const second = await live.start({ pair: ollie });
+    await live.setExam(true);
+    await live.recordTaps([
+      { id: 'a', sessionId: first, landed: true, timestamp: now, ...kickflip, free: false },
+      { id: 'b', sessionId: second, landed: true, timestamp: Date.now(), ...ollie, free: false },
+    ]);
+    expect((await db.attempts.toArray()).map((a) => [a.id, a.sessionId])).toEqual([['tap-a', first], ['tap-b', second]]);
+  });
+
+  it('un tap tardif sans couple est ignoré : le couple en cours est celui d’une autre session', async () => {
+    const { db, live } = setup();
+    const first = await live.start({ pair: ollie });
+    await live.finish();
+    await live.start({ pair: kickflip });
+    await live.recordTaps([{ id: 'a', sessionId: first, landed: true, timestamp: Date.now() }]);
+    expect(await db.lands.count()).toBe(0);
+  });
+
+  it('un tap tardif d’une version sans mode devient au plus un posé libre : le score ne bouge pas', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: ollie });
+    await live.finish();
+    await live.recordTaps([
+      { id: 'a', sessionId: id, landed: true, timestamp: Date.now(), ...ollie },
+      { id: 'b', sessionId: id, landed: false, timestamp: Date.now(), ...ollie },
+    ]);
+    expect(await db.attempts.count()).toBe(0);
+    expect(await db.lands.count()).toBe(1);
+  });
+
+  it('un « raté » fait en exam compte même si l’app est repassée en mode libre', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: ollie });
+    await live.recordTaps([{ id: 'a', sessionId: id, landed: false, timestamp: Date.now(), ...ollie, free: false }]);
+    expect(await db.attempts.count()).toBe(1);
+  });
+
+  it('un tap d’une session supprimée est ignoré, et une annulation tardive est suivie', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: ollie });
+    await live.finish();
+    const tap = { id: 'a', sessionId: id, landed: true, timestamp: Date.now(), ...ollie, free: false };
+    await live.recordTaps([tap]);
+    await live.recordTaps([{ ...tap, id: 'undo-a', undoes: 'a' }]);
+    expect(await db.attempts.count()).toBe(0);
+    await live.remove(id);
+    await live.recordTaps([{ ...tap, id: 'b' }]);
+    expect(await db.attempts.count()).toBe(0);
+  });
 });

@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:swift": "swift test --package-path ios/App/Shared",
+    "test:e2e": "playwright test",
     "ios": "bash scripts/ios-install.sh",
     "ios:open": "npx cap open ios"
   },

@@ -12,6 +12,7 @@
 //   ["event": Data]  JSON of WatchEvent. ["hello": true] asks for the current state (in the reply).
 //   kind "tap":  becomes a LiveTap { id: event.id, source: "watch" } appended to the App Group "pendingTaps"
 //                queue (see LiveSessionShared.swift), then 'tapsAvailable' fires. Same id twice: ignored.
+//                It may arrive after its session ended (watch out of reach): the app still counts it there.
 //   kind "undo": target = id of the tap to cancel.
 //                - tap still in the queue: removed from it, nothing reaches the app's database;
 //                - tap already taken by the app: an undo entry { id: event.id, undoes: target, landed/trickId/
@@ -57,6 +58,8 @@ struct WatchEvent: Codable, Equatable {
     var stance: String?
     /// undo: the tap event being cancelled.
     var target: String?
+    /// Mode shown when the rider tapped: free (true) or exam (false).
+    var free: Bool? = nil
 }
 
 enum WatchWire {

@@ -32,11 +32,14 @@ describe('applyTaps', () => {
     expect(out[0]).toMatchObject(kickflip);
   });
 
-  it('ignore les taps sans couple, d’une autre session, ou sans session en cours', () => {
+  it('ignore les taps sans couple, d’une autre session, ou sans session', () => {
     expect(applyTaps([tap('a', 2000)], session, null)).toEqual([]);
     expect(applyTaps([{ ...tap('a', 2000), sessionId: 'other' }], session, ollie)).toEqual([]);
     expect(applyTaps([tap('a', 2000)], null, ollie)).toEqual([]);
-    expect(applyTaps([tap('a', 2000)], { ...session, endedAt: 5000 }, ollie)).toEqual([]);
+  });
+
+  it('garde un tap reçu après la fin de sa session', () => {
+    expect(applyTaps([tap('a', 2000, true, kickflip)], { ...session, endedAt: 1500 }, null)).toMatchObject([{ id: 'tap-a', ...kickflip, timestamp: 2000 }]);
   });
 
   it('une position inconnue retombe sur le couple en cours', () => {

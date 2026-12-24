@@ -64,7 +64,7 @@ final class WatchModel: NSObject, ObservableObject {
         guard let s = display, let sessionId = s.sessionId, s.hasPair else { return }
         let event = WatchEvent(
             id: UUID().uuidString, kind: .tap, sessionId: sessionId, landed: landed,
-            timestamp: (Date().timeIntervalSince1970 * 1000).rounded(), trickId: s.trickId, stance: s.stance, target: nil)
+            timestamp: (Date().timeIntervalSince1970 * 1000).rounded(), trickId: s.trickId, stance: s.stance, target: nil, free: s.isFree)
         history.append(event)
         if history.count > 50 { history.removeFirst(history.count - 50) }
         WKInterfaceDevice.current().play(landed ? .success : .failure)
@@ -76,7 +76,7 @@ final class WatchModel: NSObject, ObservableObject {
         let event = WatchEvent(
             id: UUID().uuidString, kind: .undo, sessionId: last.sessionId, landed: last.landed,
             timestamp: (Date().timeIntervalSince1970 * 1000).rounded(), trickId: last.trickId, stance: last.stance,
-            target: last.id)
+            target: last.id, free: last.free)
         WKInterfaceDevice.current().play(.click)
         enqueue(event)
     }
