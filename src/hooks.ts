@@ -10,14 +10,17 @@ import type { Spot, SpotPhoto, Stance, Trick } from './types';
 
 export const useTricks = () => useLiveQuery(() => db.tricks.toArray(), []);
 export const useAttempts = () => useLiveQuery(() => db.attempts.toArray(), []);
+/** Posés du mode libre. */
+export const useLands = () => useLiveQuery(() => db.lands.toArray(), []);
 export const useFocus = () => useLiveQuery(() => db.focus.orderBy('addedAt').toArray(), []);
 export const useSessions = () => useLiveQuery(() => db.sessions.orderBy('startedAt').reverse().toArray(), []);
 
 export function useStats() {
   const tricks = useTricks();
   const attempts = useAttempts();
-  const stats = useMemo(() => (tricks && attempts ? allStats(tricks, attempts) : undefined), [tricks, attempts]);
-  return { tricks, attempts, stats };
+  const lands = useLands();
+  const stats = useMemo(() => (tricks && attempts && lands ? allStats(tricks, attempts, lands) : undefined), [tricks, attempts, lands]);
+  return { tricks, attempts, lands, stats };
 }
 
 export function trickMap(tricks: Trick[] | undefined): Map<string, Trick> {
@@ -27,7 +30,11 @@ export function trickMap(tricks: Trick[] | undefined): Map<string, Trick> {
 /** Tout ce qu'un écran affiche pour un couple trick × position. */
 export function usePairView(trickId: string, stance: Stance) {
   const attempts = useAttempts();
-  return useMemo(() => (attempts ? pairView(indexAttempts(attempts), trickId, stance) : undefined), [attempts, trickId, stance]);
+  const lands = useLands();
+  return useMemo(
+    () => (attempts && lands ? pairView(indexAttempts(attempts), trickId, stance, indexAttempts(lands)) : undefined),
+    [attempts, lands, trickId, stance],
+  );
 }
 
 /* ── Médailles ─────────────────────────────────────────────────────────── */

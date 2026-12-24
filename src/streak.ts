@@ -1,9 +1,9 @@
 /**
- * Série et rappels. Une série se compte en semaines (lundi → dimanche) : une semaine compte dès
- * qu'elle a au moins une session. Un rider ne skate pas tous les jours ; une série quotidienne
+ * Série et rappels. Une série se compte en semaines (lundi → dimanche) : une semaine compte quand
+ * le rider a roulé au moins `goal` jours distincts (son objectif, 1 par défaut : chacun son rythme). Un rider ne skate pas tous les jours ; une série quotidienne
  * casserait sans cesse et découragerait. Tout est dérivé des sessions, rien n'est stocké.
  */
-import { t, tn } from './i18n';
+import { locale, t, tn } from './i18n';
 import { STANCE_SHORT, type Session } from './types';
 
 const DAY = 86_400_000;
@@ -16,22 +16,57 @@ export function weekStart(d: Date): Date {
 }
 const weekKey = (ms: number) => weekStart(new Date(ms)).getTime();
 
+/** Objectif de jours roulés par semaine, par défaut. */
+export const DEFAULT_WEEK_GOAL = 1;
+
 export interface Streak {
-  /** Semaines d'affilée avec au moins une session, jusqu'à cette semaine (ou la précédente si celle-ci est encore vide). */
+  /** Semaines d'affilée à l'objectif, jusqu'à cette semaine (ou la précédente si celle-ci ne l'a pas encore atteint). */
   weeks: number;
-  /** Une session a déjà eu lieu cette semaine. */
+  /** L'objectif de la semaine est atteint. */
   safe: boolean;
+  /** Objectif de jours par semaine. */
+  goal: number;
+  /** Jours qu'il reste à rouler cette semaine pour l'atteindre (0 si atteint). */
+  remaining: number;
   /** Sessions de cette semaine. */
   thisWeek: number;
   /** Meilleure série. */
   best: number;
+  /** Jours roulés cette semaine, lundi → dimanche (au moins une session ce jour-là). */
+  days: boolean[];
+  /** Nombre de jours roulés cette semaine (sur 7). */
+  daysThisWeek: number;
+  /** Aujourd'hui dans `days` (0 = lundi). */
+  today: number;
 }
 
-export function weekStreak(sessions: Pick<Session, 'startedAt'>[], now: Date): Streak {
-  const weeks = new Set(sessions.map((s) => weekKey(s.startedAt)));
+/** Initiales des jours, lundi → dimanche, dans la langue de l'app (« L M M J V S D »). */
+export function dayLetters(): string[] {
+  // Le 1er janvier 2024 est un lundi.
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' }).toLocaleUpperCase(locale()),
+  );
+}
+
+const dayKey = (ms: number) => {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+};
+
+export function weekStreak(sessions: Pick<Session, 'startedAt'>[], now: Date, goal: number = DEFAULT_WEEK_GOAL): Streak {
+  goal = Math.min(7, Math.max(1, Math.round(goal)));
+  // Jours distincts roulés par semaine ; une semaine compte quand elle atteint l'objectif.
+  const daysByWeek = new Map<number, Set<number>>();
+  for (const s of sessions) {
+    const w = weekKey(s.startedAt);
+    const set = daysByWeek.get(w) ?? new Set<number>();
+    set.add(dayKey(s.startedAt));
+    daysByWeek.set(w, set);
+  }
+  const weeks = new Set([...daysByWeek].filter(([, d]) => d.size >= goal).map(([w]) => w));
   const current = weekStart(now).getTime();
   const thisWeek = sessions.filter((s) => weekKey(s.startedAt) === current).length;
-  const safe = thisWeek > 0;
+  const safe = weeks.has(current);
 
   const prev = (w: number) => weekStart(new Date(w - 3 * DAY)).getTime();
   let cursor = safe ? current : prev(current);
@@ -49,7 +84,23 @@ export function weekStreak(sessions: Pick<Session, 'startedAt'>[], now: Date): S
     best = Math.max(best, run);
     last = w;
   }
-  return { weeks: count, safe, thisWeek, best: Math.max(best, count) };
+  const days = Array.from({ length: 7 }, () => false);
+  for (const s of sessions) {
+    if (weekKey(s.startedAt) !== current) continue;
+    days[(new Date(s.startedAt).getDay() + 6) % 7] = true;
+  }
+  const daysThisWeek = days.filter(Boolean).length;
+  return {
+    weeks: count,
+    safe,
+    goal,
+    remaining: Math.max(0, goal - daysThisWeek),
+    thisWeek,
+    best: Math.max(best, count),
+    days,
+    daysThisWeek,
+    today: (now.getDay() + 6) % 7,
+  };
 }
 
 // ── Rappels ─────────────────────────────────────────────────────────────
@@ -89,9 +140,10 @@ export function planReminders(
   sessions: Pick<Session, 'startedAt'>[],
   now: Date,
   next: NextTrick | null,
+  goal: number = DEFAULT_WEEK_GOAL,
 ): PlannedReminder[] {
   if (!settings.enabled || settings.days.length === 0) return [];
-  const streak = weekStreak(sessions, now);
+  const streak = weekStreak(sessions, now, goal);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const skatedToday = sessions.some((s) => s.startedAt >= today);
   const plan: PlannedReminder[] = [];
@@ -112,9 +164,14 @@ export function planReminders(
     let body: string;
     if (!weekSafe && atStake > 0) {
       title = tn(atStake, 'Garde ta série de {n} semaine', 'Garde ta série de {n} semaines');
-      body = lastDayOfWeek
-        ? t('Dernière chance cette semaine : une session suffit.')
-        : t('Une session cette semaine et la série continue.');
+      // Jours qu'il reste à rouler cette semaine-là (toute la semaine pour une semaine à venir).
+      const left = sameWeek ? streak.remaining : streak.goal;
+      body =
+        left > 1
+          ? tn(left, 'Encore {n} jour cette semaine et la série continue.', 'Encore {n} jours cette semaine et la série continue.')
+          : lastDayOfWeek
+            ? t('Dernière chance cette semaine : une session suffit.')
+            : t('Une session cette semaine et la série continue.');
     } else if (next) {
       title = t('{trick} t’attend', { trick: `${next.name} ${STANCE_SHORT[next.stance]}` });
       body =
@@ -140,10 +197,16 @@ export interface WidgetStreak {
   streakLabel: string;
   statusLabel: string;
   safe: boolean;
+  /** Jours roulés de la semaine, lundi → dimanche. */
+  weekDays: boolean[];
+  /** « 3/7 ». */
+  daysLabel: string;
 }
 export interface WidgetSnapshot extends WidgetStreak {
   thisWeek: number;
   streakTitle: string;
+  /** Initiales des jours, lundi → dimanche. */
+  dayLetters: string[];
   nextTitle: string;
   nextName: string | null;
   nextScore: string;
@@ -156,18 +219,24 @@ export interface WidgetSnapshot extends WidgetStreak {
   updatedAt: number;
 }
 
-function streakView(sessions: Pick<Session, 'startedAt'>[], at: Date): WidgetStreak & { thisWeek: number } {
-  const s = weekStreak(sessions, at);
+/** Phrase d'état de la série : semaine validée, à valider, ou à lancer. */
+export function streakStatus(s: Pick<Streak, 'safe' | 'weeks' | 'goal' | 'remaining'>): string {
+  if (s.safe) return t('Semaine validée');
+  if (s.goal > 1 && s.remaining < s.goal) return tn(s.remaining, 'Encore {n} jour cette semaine', 'Encore {n} jours cette semaine');
+  return s.weeks > 0 ? t('À valider cette semaine') : t('Lance ta série');
+}
+
+function streakView(sessions: Pick<Session, 'startedAt'>[], at: Date, goal: number): WidgetStreak & { thisWeek: number } {
+  const s = weekStreak(sessions, at, goal);
   return {
     streakWeeks: s.weeks,
     safe: s.safe,
     thisWeek: s.thisWeek,
     streakLabel: tn(s.weeks, 'semaine', 'semaines'),
-    statusLabel: s.safe
-      ? tn(s.thisWeek, '{n} session cette semaine', '{n} sessions cette semaine')
-      : s.weeks > 0
-        ? t('À valider cette semaine')
-        : t('Lance ta série'),
+    statusLabel: streakStatus(s),
+    weekDays: s.days,
+    // Toujours sur 7 ; l'objectif se lit à la couleur (rouge tant qu'il n'est pas atteint) et au texte d'état.
+    daysLabel: `${s.daysThisWeek}/7`,
   };
 }
 
@@ -176,14 +245,16 @@ export function widgetSnapshot(
   now: Date,
   next: NextTrick | null,
   medals: { unlocked: number; total: number },
+  goal: number = DEFAULT_WEEK_GOAL,
 ): WidgetSnapshot {
-  const current = streakView(sessions, now);
+  const current = streakView(sessions, now, goal);
   const weekEnd = weekStart(now);
   weekEnd.setDate(weekEnd.getDate() + 7);
-  const { thisWeek: _, ...rollover } = streakView(sessions, weekEnd);
+  const { thisWeek: _, ...rollover } = streakView(sessions, weekEnd, goal);
   return {
     ...current,
     streakTitle: t('Série'),
+    dayLetters: dayLetters(),
     nextTitle: t('À bosser'),
     nextName: next ? `${next.name} ${STANCE_SHORT[next.stance]}` : null,
     nextScore: next ? (next.score === null ? '–' : `${Math.round(next.score)}/10`) : '',

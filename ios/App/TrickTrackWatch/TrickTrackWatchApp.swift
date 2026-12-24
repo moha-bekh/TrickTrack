@@ -83,12 +83,16 @@ struct SessionView: View {
             .accessibilityElement(children: .combine)
 
             HStack(spacing: 6) {
-                TapButton(landed: false, enabled: state.hasPair) { model.tap(landed: false) }
+                if !state.isFree {
+                    TapButton(landed: false, enabled: state.hasPair) { model.tap(landed: false) }
+                }
                 TapButton(landed: true, enabled: state.hasPair) { model.tap(landed: true) }
             }
             .frame(maxHeight: .infinity)
 
-            Text(String(localized: "watch.session \(state.sessionLanded) \(state.sessionAttempts)"))
+            Text(state.isFree
+                 ? String(localized: "watch.freeSession \(state.sessionLanded)")
+                 : String(localized: "watch.session \(state.sessionLanded) \(state.sessionAttempts)"))
                 .font(.system(.caption2, design: .monospaced))
                 .textCase(.uppercase)
                 .lineLimit(1)
@@ -109,6 +113,7 @@ struct SessionView: View {
     }
 
     private var pairLine: String {
+        if state.isFree { return String(localized: "watch.freePair \(state.pairLanded) \(state.score)") }
         let pair = String(localized: "watch.pair \(state.pairLanded) \(state.pairAttempts)")
         return "\(pair) · \(String(localized: "watch.score \(state.score)"))"
     }

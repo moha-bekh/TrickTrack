@@ -26,14 +26,14 @@ struct TrickTrackLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(s.score).font(.system(size: 20, weight: .heavy).monospacedDigit())
-                        Text("\(s.pairLanded)/\(s.pairAttempts)").font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        Text(s.isFree ? "×\(s.pairLanded)" : "\(s.pairLanded)/\(s.pairAttempts)").font(.system(size: 12, weight: .semibold).monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                     .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if s.hasPair {
-                        TapButtons(sessionId: id, dark: true)
+                        TapButtons(sessionId: id, dark: true, free: s.isFree)
                     } else {
                         Text("live.noTrick").font(.footnote).foregroundStyle(.secondary)
                     }
@@ -42,7 +42,7 @@ struct TrickTrackLiveActivity: Widget {
                 Text(s.trick).font(.system(size: 13, weight: .bold)).lineLimit(1).frame(maxWidth: 90)
                     .foregroundStyle(Color.page)
             } compactTrailing: {
-                Text("\(s.pairLanded)/\(s.pairAttempts)").font(.system(size: 13, weight: .heavy).monospacedDigit())
+                Text(s.isFree ? "×\(s.pairLanded)" : "\(s.pairLanded)/\(s.pairAttempts)").font(.system(size: 13, weight: .heavy).monospacedDigit())
             } minimal: {
                 Text("\(s.pairLanded)").font(.system(size: 13, weight: .heavy).monospacedDigit()).foregroundStyle(Color.page)
             }
@@ -66,12 +66,12 @@ private struct LockScreenView: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(s.score).font(.system(size: 24, weight: .heavy).monospacedDigit()).foregroundStyle(Color.ink)
-                    Text("live.tally \(s.sessionLanded) \(s.sessionAttempts)")
+                    Text(s.isFree ? "live.freeTally \(s.sessionLanded)" : "live.tally \(s.sessionLanded) \(s.sessionAttempts)")
                         .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(Color.inkSoft)
                 }
             }
             if s.hasPair {
-                TapButtons(sessionId: sessionId, dark: false)
+                TapButtons(sessionId: sessionId, dark: false, free: s.isFree)
             } else {
                 Text("live.noTrick").font(.footnote.weight(.semibold)).foregroundStyle(Color.inkSoft)
             }
@@ -80,13 +80,15 @@ private struct LockScreenView: View {
     }
 }
 
-/// Two big buttons; each tap queues an attempt and bumps the tallies right away.
+/// Two big buttons (one in free mode, where misses are not logged); each tap queues an attempt and bumps the tallies right away.
 private struct TapButtons: View {
     let sessionId: String
     let dark: Bool
+    let free: Bool
 
     var body: some View {
         HStack(spacing: 8) {
+            if !free {
             Button(intent: LogAttemptIntent(landed: false, sessionId: sessionId)) {
                 Label("live.missed", systemImage: "xmark")
                     .font(.system(size: 16, weight: .heavy))
@@ -98,6 +100,7 @@ private struct TapButtons: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("live.missed.a11y"))
+            }
 
             Button(intent: LogAttemptIntent(landed: true, sessionId: sessionId)) {
                 Label("live.landed", systemImage: "checkmark")

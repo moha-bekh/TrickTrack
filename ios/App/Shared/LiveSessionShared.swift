@@ -51,10 +51,13 @@ struct TrickTrackSessionAttributes: ActivityAttributes {
         /// Attempts / landed on the current pair in this session.
         var pairAttempts: Int
         var pairLanded: Int
-        /// "7/10" or "–", formatted by the app.
+        /// "7/10" or "–", formatted by the app ("×12" in free mode).
         var score: String
+        /// Free mode: only landings count, no Raté button. Optional so older states still decode.
+        var free: Bool?
 
         var hasPair: Bool { trickId != nil && stance != nil }
+        var isFree: Bool { free ?? false }
     }
 
     var sessionId: String

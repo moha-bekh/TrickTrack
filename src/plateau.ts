@@ -65,7 +65,7 @@ export function plateauLength(
   return k >= minSessions ? k : 0;
 }
 
-const notSolid = (s: PairStats | undefined) => !s || s.status === 'never' || s.status === 'progress';
+const notSolid = (s: PairStats | undefined) => !s || s.status === 'never' || s.status === 'unlocked' || s.status === 'progress';
 
 /**
  * Couple plus simple de la même famille, pas encore solide :
@@ -85,7 +85,7 @@ export function easierPair(
     if (notSolid(stats.get(pairKey(trick.id, order[i])))) return { trickId: trick.id, stance: order[i] };
   }
   // Ensuite un vrai prérequis du parcours (« ollie solide → kickflip ») pas encore au niveau exigé.
-  const rank: Record<string, number> = { never: 0, progress: 1, solid: 2, acquired: 3 };
+  const rank: Record<string, number> = { never: 0, unlocked: 1, progress: 2, solid: 3, acquired: 4 };
   for (const pre of PREREQUISITES[trick.id] ?? []) {
     const t = tricks.find((x) => x.id === pre.trickId && !x.archived);
     if (!t) continue;

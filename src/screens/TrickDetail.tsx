@@ -1,15 +1,16 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { actions } from '../actions';
 import { canPin, isPinned } from '../focus';
 import { live, useActiveSession } from '../session';
 import { Icon } from '../components/icons';
 import { TrickPlateau } from '../components/PlateauCard';
+import { EvolutionChart } from '../components/EvolutionChart';
+import { pairTimeline } from '../progress';
 import { Button, CertifiedBadge, HeaderAction, CertifiedSeal, Empty, LastAttempts, LinkButton, Section, StatusBadge, TopBar, cx, daysAgo, fmtDate, pinMessage } from '../components/ui';
 import { certifies } from '../certify';
-import { useCertified, useClips, useFocus, usePairView, useTricks } from '../hooks';
-import { CLIP_WARNING_BYTES, MAX_FOCUS, SOLID_THRESHOLD } from '../rules';
-import { locale, t, tn } from '../i18n';
+import { useAttempts, useCertified, useClips, useFocus, useLands, usePairView, useTricks } from '../hooks';
+import { CLIP_WARNING_BYTES, MAX_FOCUS } from '../rules';
+import { t, tn } from '../i18n';
 import { go, replace } from '../router';
 import { formatScore, pairKey } from '../stats';
 import { MOTIONS } from '../trickMotion';
@@ -23,6 +24,12 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
   const active = useActiveSession();
   const [msg, setMsg] = useState<string | null>(null);
 
+  const allAttempts = useAttempts();
+  const allLands = useLands();
+  const timeline = useMemo(
+    () => (allAttempts && allLands ? pairTimeline(allAttempts, allLands, trickId, stance) : []),
+    [allAttempts, allLands, trickId, stance],
+  );
   const view = usePairView(trickId, stance);
   const certified = useCertified();
   if (!tricks || !view || !focus) return null;
@@ -30,7 +37,6 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
   if (!trick) return <TopBar title={t('Trick introuvable')} backTo="/" />;
 
   const { score, status, attempts: pairAttempts, last, window, windowLanded } = view;
-  const series = view.series.map((p, i) => ({ ...p, i: i + 1 }));
   const pair = { trickId, stance };
   const isFocus = isPinned(focus, pair);
   const pinnable = canPin(focus, pair);
@@ -81,7 +87,11 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
             </div>
             <div className="mt-5"><LastAttempts attempts={pairAttempts} /></div>
             <div className="num mt-3 flex flex-wrap justify-between gap-x-3 text-[13px] text-ink-soft">
-              <span>{tn(pairAttempts.length, '{n} essai au total', '{n} essais au total')}</span>
+              <span>
+                {tn(pairAttempts.length, '{n} essai au total', '{n} essais au total')}
+                {view.landedTotal > 0 && <> · {tn(view.landedTotal, 'posé une fois', 'posé {n} fois')}</>}
+                {view.lands > 0 && <> {t('(dont {n} en libre)', { n: view.lands })}</>}
+              </span>
               <span>{last ? t('Dernier : {when}', { when: daysAgo(last.timestamp) }) : ''}</span>
             </div>
           </div>
@@ -112,32 +122,11 @@ export function TrickDetail({ trickId, stance }: { trickId: string; stance: Stan
           )}
 
           <TrickPlateau trickId={trickId} stance={stance} />
-          <Section title={t('Réussite par session')}>
-            {series.length === 0 ? (
-              <Empty>{t('La courbe apparaîtra après la première session.')}</Empty>
+          <Section title={t('Évolution')}>
+            {timeline.length === 0 ? (
+              <Empty>{t('Le graphique apparaîtra après ta première séance sur ce trick.')}</Empty>
             ) : (
-              <div className="h-56 w-full">
-                <ResponsiveContainer>
-                  <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
-                    <CartesianGrid stroke="#8a72ec" vertical={false} />
-                    <XAxis
-                      dataKey="i"
-                      tickFormatter={(i) => new Date(series[i - 1].date).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' })}
-                      stroke="#2a2340"
-                      tick={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}
-                      tickLine={false}
-                    />
-                    <YAxis domain={[0, 100]} ticks={[0, 50, 70, 100]} stroke="#2a2340" tick={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }} tickLine={false} axisLine={false} />
-                    <ReferenceLine y={SOLID_THRESHOLD * 10} stroke="#3a0ca3" strokeWidth={1.5} strokeDasharray="5 4" />
-                    <Tooltip
-                      contentStyle={{ background: '#c8bbff', border: '2px solid #0b0a10', borderRadius: 13, fontFamily: 'JetBrains Mono, monospace', color: '#0b0a10' }}
-                      labelFormatter={(i) => fmtDate(series[Number(i) - 1].date)}
-                      formatter={(v, _n, item) => [`${v}% (${item.payload.landed}/${item.payload.attempts})`, t('Réussite')]}
-                    />
-                    <Line type="linear" dataKey="rate" stroke="#0b0a10" strokeWidth={2.5} dot={{ r: 4.5, fill: '#0b0a10', strokeWidth: 0 }} isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
+              <EvolutionChart points={timeline} />
             )}
           </Section>
 

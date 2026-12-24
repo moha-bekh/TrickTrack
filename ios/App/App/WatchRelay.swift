@@ -33,7 +33,7 @@ final class WatchRelay: NSObject, WCSessionDelegate {
             state = WatchLiveState(
                 active: true, sessionId: base.sessionId, trick: s.trick, trickId: s.trickId, stance: s.stance,
                 sessionAttempts: s.sessionAttempts, sessionLanded: s.sessionLanded,
-                pairAttempts: s.pairAttempts, pairLanded: s.pairLanded, score: s.score, processed: [])
+                pairAttempts: s.pairAttempts, pairLanded: s.pairLanded, score: s.score, processed: [], free: s.free)
         }
         state.processed = queue.sync { processed }
         return state

@@ -8,3 +8,4 @@
 "live.missed.a11y" = "Missed attempt";
 "live.landed.a11y" = "Landed attempt";
 "live.noTrick" = "Pick a trick in the app";
+"live.freeTally %lld" = "%lld landed";

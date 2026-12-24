@@ -4,6 +4,8 @@ import { BottomNav } from './components/ui';
 import { live, useActiveSession, useLiveSession } from './session';
 import { useLiveActivity } from './liveActivity';
 import { go, useRoute } from './router';
+import { useSwipeBack } from './swipeBack';
+import { TABS } from './tabbar';
 import { Belts } from './screens/Belts';
 import { ClipCompareScreen } from './screens/ClipCompareScreen';
 import { History, SessionDetail } from './screens/History';
@@ -15,6 +17,7 @@ import { Repertoire, TrickForm } from './screens/Repertoire';
 import { SessionScreen } from './screens/SessionScreen';
 import { SkateGame, useSkateInProgress } from './screens/SkateGame';
 import { SpotDetail, Spots } from './screens/Spots';
+import { Stats } from './screens/Stats';
 import { TrickDetail } from './screens/TrickDetail';
 import { isNative } from './native';
 import { useEngagementSync } from './engage';
@@ -69,6 +72,7 @@ function Shell() {
   else if (parts[0] === 'spots') screen = <Spots />;
   else if (parts[0] === 'spot' && parts[1]) screen = <SpotDetail key={parts[1]} id={parts[1]} />;
   else if (parts[0] === 'path') screen = <Path />;
+  else if (parts[0] === 'stats') screen = <Stats />;
   else if (parts[0] === 'belts') screen = <Belts />;
   else if (parts[0] === 'recap') screen = <Recap key={parts[1] ?? 'now'} month={parts[1]} />;
   else screen = <Home />;
@@ -76,6 +80,9 @@ function Shell() {
   const skating = useSkateInProgress();
   // Session en cours et manche de S.K.A.T.E. : plein écran, sans barre d'onglets.
   const liveSessionScreen = (parts[0] === 'session' && !!active) || (parts[0] === 'skate' && skating);
+  // Toute page qui n'est pas un onglet se quitte en glissant depuis le bord gauche ; la session en cours aussi
+  // (retour à l'accueil, la session continue).
+  useSwipeBack(!TABS.some((t) => t.path === path) || (parts[0] === 'session' && !!active));
   useEngagementSync();
   const collapsed = useScrollCollapse(path);
   const overlay = useTabBarOverlay();

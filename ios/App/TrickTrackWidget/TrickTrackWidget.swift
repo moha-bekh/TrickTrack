@@ -9,6 +9,8 @@ struct StreakPart: Codable {
     var streakLabel: String
     var statusLabel: String
     var safe: Bool
+    var weekDays: [Bool]?
+    var daysLabel: String?
 }
 
 /// Written by the app (src/streak.ts, widgetSnapshot). Texts arrive already translated.
@@ -18,6 +20,10 @@ struct Snapshot: Codable {
     var statusLabel: String
     var safe: Bool
     var thisWeek: Int
+    /// Days skated this week, Monday → Sunday, and "3/7". Optional: older snapshots don't have them.
+    var weekDays: [Bool]?
+    var daysLabel: String?
+    var dayLetters: [String]?
     var streakTitle: String
     var nextTitle: String
     var nextName: String?
@@ -29,7 +35,9 @@ struct Snapshot: Codable {
     var rollover: StreakPart
 
     static let placeholder = Snapshot(
-        streakWeeks: 3, streakLabel: "weeks", statusLabel: "1 session this week", safe: true, thisWeek: 1,
+        streakWeeks: 3, streakLabel: "weeks", statusLabel: "Week done", safe: true, thisWeek: 2,
+        weekDays: [true, false, true, false, false, false, false], daysLabel: "2/7",
+        dayLetters: ["M", "T", "W", "T", "F", "S", "S"],
         streakTitle: "Streak", nextTitle: "Working on", nextName: "Kickflip R", nextScore: "4/10",
         medals: 1, medalsTotal: 7, medalsLabel: "Medals", weekEndsAt: 0,
         rollover: StreakPart(streakWeeks: 3, streakLabel: "weeks", statusLabel: "Skate this week to keep it", safe: false))
@@ -48,6 +56,8 @@ struct Snapshot: Codable {
         s.statusLabel = rollover.statusLabel
         s.safe = rollover.safe
         s.thisWeek = 0
+        s.weekDays = rollover.weekDays ?? Array(repeating: false, count: 7)
+        s.daysLabel = rollover.daysLabel ?? "0/7"
         return s
     }
 }
@@ -82,6 +92,8 @@ extension Color {
     static let card = Color(red: 200 / 255, green: 187 / 255, blue: 255 / 255)
     static let ink = Color(red: 11 / 255, green: 10 / 255, blue: 16 / 255)
     static let inkSoft = Color(red: 42 / 255, green: 35 / 255, blue: 64 / 255)
+    /// Weekly goal not reached yet (--color-bad).
+    static let bad = Color(red: 142 / 255, green: 17 / 255, blue: 49 / 255)
 }
 
 struct Eyebrow: View {
@@ -95,14 +107,54 @@ struct Eyebrow: View {
     }
 }
 
+/// Monday = 0 … Sunday = 6 for `date`, matching weekDays.
+func weekdayIndex(_ date: Date) -> Int {
+    (Calendar(identifier: .gregorian).component(.weekday, from: date) + 5) % 7
+}
+
+/// Seven small cells, Monday → Sunday: filled when skated, dashed for today.
+struct WeekDots: View {
+    let days: [Bool]
+    let letters: [String]
+    let today: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<7, id: \.self) { i in
+                let on = i < days.count && days[i]
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(on ? Color.ink : Color.card)
+                    if i == today && !on {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .strokeBorder(Color.ink, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                    }
+                    Text(i < letters.count ? letters[i] : "")
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .foregroundStyle(on ? Color.white : Color.inkSoft)
+                }
+                .frame(height: 15)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct StreakBlock: View {
     let s: Snapshot
+    let date: Date
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Eyebrow(text: s.streakTitle)
+            HStack {
+                Eyebrow(text: s.streakTitle)
+                Spacer(minLength: 4)
+                if let label = s.daysLabel {
+                    Text(label).font(.system(size: 12, weight: .heavy).monospacedDigit()).foregroundStyle(s.safe ? Color.ink : Color.bad)
+                }
+            }
             Spacer(minLength: 0)
             Text("\(s.streakWeeks)")
-                .font(.system(size: 52, weight: .heavy).monospacedDigit())
+                .font(.system(size: s.weekDays == nil ? 52 : 44, weight: .heavy).monospacedDigit())
                 .foregroundStyle(Color.ink)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
@@ -112,8 +164,12 @@ struct StreakBlock: View {
             Text(s.statusLabel)
                 .font(.system(size: 12, weight: s.safe ? .medium : .bold))
                 .foregroundStyle(s.safe ? Color.inkSoft : Color.ink)
-                .lineLimit(2)
+                .lineLimit(s.weekDays == nil ? 2 : 1)
                 .padding(.top, 2)
+            if let days = s.weekDays {
+                WeekDots(days: days, letters: s.dayLetters ?? [], today: weekdayIndex(date))
+                    .padding(.top, 4)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -137,13 +193,13 @@ struct WidgetView: View {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(s.streakTitle) · \(s.streakWeeks) \(s.streakLabel)").font(.headline).lineLimit(1)
-                Text(s.statusLabel).font(.caption).lineLimit(1)
+                Text(s.daysLabel.map { "\($0) · \(s.statusLabel)" } ?? s.statusLabel).font(.caption).lineLimit(1)
                 if let next = s.nextName { Text("\(next) · \(s.nextScore)").font(.caption).lineLimit(1) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemMedium:
             HStack(spacing: 12) {
-                StreakBlock(s: s)
+                StreakBlock(s: s, date: entry.date)
                 VStack(alignment: .leading, spacing: 6) {
                     Eyebrow(text: s.nextTitle)
                     if let next = s.nextName {
@@ -162,7 +218,7 @@ struct WidgetView: View {
                 .background(Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         default:
-            StreakBlock(s: s)
+            StreakBlock(s: s, date: entry.date)
         }
     }
 }

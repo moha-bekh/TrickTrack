@@ -19,10 +19,18 @@ export const DEVICE_KEYS = {
   live: 'tt.live',
   /** Regroupement de la grille sur l'accueil. */
   grouping: 'tt.grouping',
+  /** Vue des tricks sur l'accueil : liste filtrée ou grille. */
+  homeView: 'tt.homeView',
+  /** Filtre de statut de la liste de l'accueil. */
+  shelfFilter: 'tt.shelfFilter',
   /** Date du dernier export JSON. */
   lastExport: 'tt.lastExport',
+  /** Thème de couleur choisi. */
+  theme: 'tt.theme',
   /** Langue choisie. */
   lang: 'tt.lang',
+  /** Objectif de jours roulés par semaine pour la série (1 à 7). */
+  weekGoal: 'tt.weekGoal',
   /** Rappels de session (jours, heure, activés). */
   reminder: 'tt.reminder',
   /** Pied avant du rider : regular (gauche) ou goofy (droit). */

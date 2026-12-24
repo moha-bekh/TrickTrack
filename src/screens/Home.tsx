@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { actions } from '../actions';
 import { BeltDot, Button, Card, Empty, Legend, ScoreCell, Section, Segmented, cx, pinMessage } from '../components/ui';
 import { useStreak } from '../engage';
+import { dayLetters, streakStatus } from '../streak';
 import { trickMap, useBeltProgress, useCertified, useFocus, useStats } from '../hooks';
 import { useActiveSession } from '../session';
 import { t, tn } from '../i18n';
@@ -13,6 +14,7 @@ import { Icon } from '../components/icons';
 import { FocusList } from '../components/FocusList';
 import { PlateauSection } from '../components/PlateauCard';
 import { RecapCard } from '../components/RecapCard';
+import { Shelf } from '../components/Shelf';
 import { compareByBelt, formatScore, sortTricks, pairKey, revisionList, suggestions } from '../stats';
 import {
   BELTS,
@@ -26,6 +28,7 @@ import {
 } from '../types';
 
 type Grouping = 'category' | 'belt';
+type HomeView = 'list' | 'grid';
 
 /** Ligne de raccourci de l'accueil : même hauteur et même colonne d'étiquette pour toutes. */
 const ROW = 'flex min-h-14 items-center gap-2.5 rounded-[18px] border border-line bg-card px-4 active:bg-card-soft';
@@ -40,6 +43,8 @@ export function Home() {
   const [msg, setMsg] = useState<string | null>(null);
   const [storedGrouping, setGroup] = useDevice<Grouping | null>(DEVICE_KEYS.grouping, null);
   const grouping: Grouping = storedGrouping ?? 'category';
+  const [storedView, setView] = useDevice<HomeView | null>(DEVICE_KEYS.homeView, null);
+  const view: HomeView = storedView ?? 'list';
   if (!tricks || !stats || !focus) return null;
 
   const byId = trickMap(tricks);
@@ -70,7 +75,7 @@ export function Home() {
 
   return (
     <div>
-      <header className="pt-safe grid grid-cols-[minmax(0,1fr)] gap-2 px-4 pt-4">
+      <header className="grid grid-cols-[minmax(0,1fr)] gap-2 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
         <Button variant="primary" big arrow className="mb-1 w-full" onClick={() => go('/session')}>
           {active ? (
             <span className="inline-flex items-center gap-3">
@@ -82,6 +87,48 @@ export function Home() {
           )}
         </Button>
         <RecapCard />
+
+        {streak && (
+          <div className="rounded-[18px] border border-line bg-card px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="eyebrow w-20 shrink-0">{t('Série')}</span>
+              <span className="num text-xl leading-none font-bold">{streak.weeks}</span>
+              <span className="text-sm font-bold">{tn(streak.weeks, 'semaine', 'semaines')}</span>
+              <span className={cx('ml-auto text-right text-[13px] leading-tight', streak.safe ? 'text-ink-soft' : 'font-bold text-ink')}>
+                {streakStatus(streak)}
+              </span>
+            </div>
+            <div
+              className="mt-2.5 flex items-center gap-2.5"
+              aria-label={t('{n} jours roulés cette semaine, objectif {goal}', { n: streak.daysThisWeek, goal: streak.goal })}
+              role="img"
+            >
+              <span className="w-20 shrink-0" aria-hidden />
+              <span className="grid flex-1 grid-cols-7 gap-1" aria-hidden>
+                {dayLetters().map((l, i) => (
+                  <span
+                    key={i}
+                    className={cx(
+                      'num flex h-7 items-center justify-center rounded-[8px] text-[11px] font-bold',
+                      streak.days[i]
+                        ? 'bg-ink text-white'
+                        : i === streak.today
+                          ? 'border border-dashed border-ink text-ink'
+                          : i < streak.today
+                            ? 'bg-card-soft text-ink-soft'
+                            : 'text-ink-soft',
+                    )}
+                  >
+                    {streak.days[i] ? <Icon name="check" size={13} strokeWidth={3} /> : l}
+                  </span>
+                ))}
+              </span>
+              <span className={cx('num w-9 shrink-0 text-right text-sm font-bold', !streak.safe && 'text-bad')} aria-hidden>
+                {streak.daysThisWeek}/7
+              </span>
+            </div>
+          </div>
+        )}
 
         {belts && (
           <a href="#/belts" className={ROW}>
@@ -101,20 +148,11 @@ export function Home() {
           <Icon name="arrowRight" size={16} />
         </a>
 
-        {streak && (
-          <div className={ROW}>
-            <span className="eyebrow w-20 shrink-0">{t('Série')}</span>
-            <span className="num text-xl leading-none font-bold">{streak.weeks}</span>
-            <span className="text-sm font-bold">{tn(streak.weeks, 'semaine', 'semaines')}</span>
-            <span className={cx('ml-auto text-right text-[13px] leading-tight', streak.safe ? 'text-ink-soft' : 'font-bold text-ink')}>
-              {streak.safe
-                ? tn(streak.thisWeek, '{n} session cette semaine', '{n} sessions cette semaine')
-                : streak.weeks > 0
-                  ? t('À valider cette semaine')
-                  : t('Lance ta série')}
-            </span>
-          </div>
-        )}
+        <a href="#/stats" className={ROW}>
+          <span className="eyebrow w-20 shrink-0">{t('Stats')}</span>
+          <span className="ml-auto truncate text-sm font-bold">{t('Ton évolution')}</span>
+          <Icon name="arrowRight" size={16} />
+        </a>
       </header>
 
       <Section title={`${t('À bosser')} · ${focus.length}/${MAX_FOCUS}`}>
@@ -170,20 +208,39 @@ export function Home() {
       )}
 
       <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-        <h2 className="eyebrow">{t('Grille')}</h2>
+        <h2 className="eyebrow">{t('Tes tricks')}</h2>
         <Segmented
-          label={t('Regrouper par')}
-          value={grouping}
-          onChange={setGroup}
+          size="sm"
+          label={t('Affichage')}
+          value={view}
+          onChange={setView}
           options={[
-            { value: 'category', label: t('Catégorie') },
-            { value: 'belt', label: t('Médaille') },
+            { value: 'list', label: t('Liste') },
+            { value: 'grid', label: t('Grille') },
           ]}
         />
       </div>
-      <div className="px-5 pb-3">
-        <Legend />
-      </div>
+
+      {view === 'list' ? (
+        <Shelf tricks={tricks} stats={stats} focus={focus} sessionActive={!!active} />
+      ) : (
+      <>
+      <Legend
+        className="px-5 pb-2"
+        trailing={
+          <Segmented
+            size="sm"
+            className="shrink-0"
+            label={t('Regrouper par')}
+            value={grouping}
+            onChange={setGroup}
+            options={[
+              { value: 'category', label: t('Catégorie') },
+              { value: 'belt', label: t('Médaille') },
+            ]}
+          />
+        }
+      />
 
       <div className="sticky top-0 z-10 bg-page/95 px-4 backdrop-blur">
         <div className="grid grid-cols-[1fr_repeat(4,3.25rem)] gap-1 border-b-2 border-ink px-1 py-2">
@@ -222,6 +279,7 @@ export function Home() {
                         disabled={!trick.stances.includes(s) || !st}
                         score={st?.score ?? null}
                         status={st?.status ?? 'never'}
+                        landed={st?.landedTotal}
                         label={`${trick.name} ${STANCE_LABEL[s]}`}
                         certified={certified?.has(pairKey(trick.id, s))}
                         onClick={() => open(trick.id, s)}
@@ -234,6 +292,8 @@ export function Home() {
           </section>
         );
       })}
+      </>
+      )}
       <p className="px-4 py-6 text-center">
         <a href="#/tricks" className="text-sm font-bold underline decoration-2 underline-offset-4">{t('Gérer le répertoire')}</a>
       </p>

@@ -59,6 +59,18 @@ export interface Attempt {
   timestamp: number;
 }
 
+/**
+ * Un « posé » du mode libre : on note seulement qu'on l'a rentré, sans compter les ratés.
+ * Table à part : ne touche jamais au score, au taux de réussite ni aux médailles.
+ */
+export interface Land {
+  id: string;
+  sessionId: string;
+  trickId: string;
+  stance: Stance;
+  timestamp: number;
+}
+
 export interface Clip {
   id: string;
   trickId: string;

@@ -50,10 +50,12 @@ export const STANCE_PROGRESSION: Stance[] = ['regular', 'fakie', 'nollie', 'swit
 /** Avertissement au-delà de cette taille de vidéo (octets). */
 export const CLIP_WARNING_BYTES = 50 * 1024 * 1024;
 
-export type Status = 'never' | 'progress' | 'solid' | 'acquired';
+/** « unlocked » : posé au moins une fois en mode libre, jamais évalué (aucune tentative d'exam). */
+export type Status = 'never' | 'unlocked' | 'progress' | 'solid' | 'acquired';
 
 export const STATUS_LABEL: Record<Status, string> = labels({
   never: 'Nouveau',
+  unlocked: 'Débloqué',
   progress: 'Rodage',
   solid: 'Solide',
   acquired: 'Acquis',

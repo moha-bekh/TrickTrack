@@ -3,12 +3,14 @@ import { actions } from '../actions';
 import { parseBackup } from '../backup';
 import { saveJson } from '../native';
 import { Button, Empty, ScoreCell, Section, Segmented, TopBar, cx, daysAgo } from '../components/ui';
-import { askReminderPermission, reminderPermission, useReminderSettings, type ReminderPermission } from '../engage';
+import { askReminderPermission, reminderPermission, useReminderSettings, useWeekGoal, type ReminderPermission } from '../engage';
 import { isNative } from '../native';
 import { DEVICE_KEYS, device, useDevice } from '../device';
 import { trickMap, useClipCount, useStats } from '../hooks';
 import * as R from '../rules';
 import { go } from '../router';
+import { Icon } from '../components/icons';
+import { THEMES, THEME_IDS, THEME_LABEL, useTheme } from '../theme';
 import { pairKey, revisionList } from '../stats';
 import { LANGS, lang, locale, setLang, t, tn, type Lang } from '../i18n';
 import { STANCE_LABEL } from '../types';
@@ -23,7 +25,9 @@ export function More() {
   return (
     <div>
       <TopBar title={t('Réglages & données')} meta={`TrickTrack v${__APP_VERSION__}`} />
+      <WeekGoal />
       <Reminders />
+      <Theme />
       <Language />
       <Section title={t('Répertoire')}>
         <Button arrow className="w-full" onClick={() => go('/tricks')}>
@@ -139,7 +143,67 @@ function Storage() {
   );
 }
 
+/** Couleur de l'app : même DA, teinte au choix. */
+function Theme() {
+  const [theme, setTheme] = useTheme();
+  return (
+    <Section title={t('Couleur')}>
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('Couleur de l’app')}>
+        {THEME_IDS.map((id) => {
+          const p = THEMES[id];
+          const on = id === theme;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setTheme(id)}
+              className={cx(
+                'flex flex-col items-center gap-1.5 rounded-[14px] border bg-card px-1 pt-2.5 pb-2 text-[12px] font-bold',
+                on ? 'border-ink ring-2 ring-ink' : 'border-line',
+              )}
+            >
+              <span className="relative h-9 w-9 rounded-full ring-1 ring-ink/25" style={{ background: p.page }} aria-hidden>
+                <span className="absolute right-0 bottom-0 h-4 w-4 rounded-full ring-2 ring-[var(--color-card)]" style={{ background: p.card }} />
+                {on && (
+                  <span className="absolute inset-0 flex items-center justify-center text-ink">
+                    <Icon name="check" size={16} strokeWidth={3} />
+                  </span>
+                )}
+              </span>
+              {THEME_LABEL[id]}
+            </button>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
 const LANG_NAME: Record<Lang, string> = { fr: 'Français', en: 'English' };
+
+/** Objectif de la série : combien de jours rouler par semaine. Chacun son rythme. */
+function WeekGoal() {
+  const [goal, setGoal] = useWeekGoal();
+  return (
+    <Section title={t('Objectif de série')}>
+      <div className="grid gap-3 rounded-[18px] border border-line bg-card p-4">
+        <div>
+          <div className="font-bold">{tn(goal, '{n} jour par semaine', '{n} jours par semaine')}</div>
+          <p className="text-sm text-ink-soft">{t('Une semaine compte dans ta série quand tu as roulé ce nombre de jours. Chacun son rythme.')}</p>
+        </div>
+        <Segmented
+          size="sm"
+          label={t('Jours par semaine')}
+          value={String(goal)}
+          onChange={(v) => setGoal(Number(v))}
+          options={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: String(n) }))}
+        />
+      </div>
+    </Section>
+  );
+}
 
 function Language() {
   return (

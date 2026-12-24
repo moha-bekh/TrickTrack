@@ -22,10 +22,12 @@
   --color-ink-soft: #2a2340;
   --color-faint: #342b55; /* ≥ 4.5:1 sur la page violette */
   --color-line: #8a72ec;
+  --color-accent: #3a0ca3; /* repères (seuil solide) sur les graphiques */
 
   /* Statuts : gris, orange, vert clair, vert foncé. */
   --color-never: #b9a9f6;
   --color-never-ink: #3e3561;
+  --color-unlocked: #ece6ff; /* posé en libre, pas encore évalué */
   --color-progress: #c9803f; /* bronze, comme la médaille */
   --color-solid: #d4d7df; /* argent */
   --color-acquired: #f2c230; /* or */

@@ -3,6 +3,7 @@
  * La géométrie de la planche vient de trickMotion.ts.
  */
 import * as THREE from 'three';
+import { paletteHex } from '../theme';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   BOARD_HALF,
@@ -32,9 +33,6 @@ import {
 } from '../trickMotion';
 
 const INK = 0x0b0a10;
-const VIOLET = 0xa994ff;
-const LINE = 0x8a72ec;
-const SOFT = 0xd6cbff;
 
 /* ── Géométrie commune ───────────────────────────────────────────────── */
 
@@ -302,7 +300,8 @@ function upperGeometry(sp: ShoeSpec): THREE.BufferGeometry {
 
 /** Cupsole, semelle posée en y = 0, orteils vers +x. Échelle de la planche (1 = 40 cm). */
 function buildShoe(): THREE.Group {
-  const sp = SHOE;
+  // La toile suit le thème (violet par défaut).
+  const sp = { ...SHOE, canvas: paletteHex('deep') };
   const mat = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide, ...o });
   const canvas = mat(sp.canvas, { roughness: 0.95 });
   const lace = mat(sp.laceColor);
@@ -353,9 +352,9 @@ type Mat = (color: number, o?: THREE.MeshStandardMaterialParameters) => THREE.Ma
 /** Deux murs courbes face à face, fond plat, decks et copings. Courbe éclairée (le volume se lit), flancs en aplat. */
 function buildRamp(std: Mat, basic: (color: number) => THREE.Material): THREE.Group {
   const g = new THREE.Group();
-  const surface = std(SOFT, { roughness: 0.85 });
-  const flank = basic(0xb3a0ff);
-  const lines = new THREE.LineBasicMaterial({ color: LINE });
+  const surface = std(paletteHex('cardSoft'), { roughness: 0.85 });
+  const flank = basic(paletteHex('flank'));
+  const lines = new THREE.LineBasicMaterial({ color: paletteHex('line') });
   const N = 40;
   const half = RAMP_W / 2;
   const curve = Array.from({ length: N + 1 }, (_, i) => {
@@ -443,7 +442,7 @@ export function buildMotionScene(scene: THREE.Scene, set: Decor = 'flat'): Motio
   const ramp = set === 'ramp';
   const std = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: THREE.DoubleSide, ...o });
   const basic = (color: number) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
-  scene.add(new THREE.HemisphereLight(0xffffff, VIOLET, 1.6));
+  scene.add(new THREE.HemisphereLight(0xffffff, paletteHex('page'), 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
   sun.position.set(2, 5, 3);
   // Lumière de contour, par derrière : détache les volumes du fond.
@@ -453,15 +452,15 @@ export function buildMotionScene(scene: THREE.Scene, set: Decor = 'flat'): Motio
 
   const board = buildBoard({
     grip: std(INK, { roughness: 0.95 }),
-    bottom: std(VIOLET, { roughness: 0.6 }),
+    bottom: std(paletteHex('page'), { roughness: 0.6 }),
     edge: std(0xe8d6b0, { roughness: 0.8 }),
     metal: std(0xc9cbd6, { metalness: 0.6, roughness: 0.35 }),
     bushing: std(0x2a2340, { roughness: 0.6 }),
     wheel: std(0xf6f1e7, { roughness: 0.45 }),
-    markTop: basic(SOFT),
+    markTop: basic(paletteHex('cardSoft')),
     markBottom: basic(INK),
   });
-  const ground = jointLines(LINE);
+  const ground = jointLines(paletteHex('line'));
   const shadow = blob('rgba(11,10,16,0.45)');
   const shoes: [THREE.Group, THREE.Group] = [buildShoe(), buildShoe()];
   for (const sh of shoes) sh.matrixAutoUpdate = false;
@@ -476,11 +475,11 @@ export function buildMotionScene(scene: THREE.Scene, set: Decor = 'flat'): Motio
   let curbJoints: THREE.Group | null = null;
   if (curb) {
     // Aplats (dessus clair, flancs plus soutenus) : le volume se lit sans dépendre de la lumière.
-    const side = basic(0xb3a0ff);
-    const top = basic(0xeee8ff);
+    const side = basic(paletteHex('flank'));
+    const top = basic(paletteHex('pale'));
     const block = new THREE.Mesh(new THREE.BoxGeometry(9, CURB_H, CURB_W), [side, side, top, side, side, side]);
     block.position.set(0, CURB_H / 2, CURB_Z);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(block.geometry), new THREE.LineBasicMaterial({ color: LINE }));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(block.geometry), new THREE.LineBasicMaterial({ color: paletteHex('line') }));
     edges.position.copy(block.position);
     // Cornière : une baguette de métal sur chaque arête du dessus (c'est elle qui prend les grinds).
     const metal = std(0xc9cbd6, { metalness: 0.6, roughness: 0.35 });
@@ -491,7 +490,7 @@ export function buildMotionScene(scene: THREE.Scene, set: Decor = 'flat'): Motio
       return m;
     });
     curbJoints = new THREE.Group();
-    const seam = basic(LINE);
+    const seam = basic(paletteHex('line'));
     for (let i = 0; i < JOINTS; i++) {
       const g = new THREE.Group();
       for (const sg of [-1, 1]) {

@@ -223,7 +223,7 @@ function Turn({ game, setGame }: { game: Game; setGame: (g: Game | null) => void
           onAnimationEnd={() => setFlash(null)}
         />
       )}
-      <header className="pt-safe flex items-center gap-2 px-3 pt-2">
+      <header className="flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
         <button
           type="button"
           onClick={() => go('/session')}

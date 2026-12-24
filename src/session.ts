@@ -13,9 +13,10 @@ import { useMemo } from 'react';
 import { db as appDb, newId, type TrickDB } from './db';
 import { DEVICE_KEYS, device as appDevice, useDevice, type DeviceStore } from './device';
 import { nextFocus } from './focus';
-import { trickMap, useAttempts, useFocus, useTricks } from './hooks';
-import { indexAttempts, pairKey, pairView, type PairView, type WarmupItem } from './stats';
-import { type Attempt, type Focus, type Pair, type Session, type Trick } from './types';
+import { trickMap, useAttempts, useFocus, useLands, useTricks } from './hooks';
+import { indexAttempts, leastLanded, pairKey, pairStats, pairView, type PairView, type WarmupItem } from './stats';
+import type { Status } from './rules';
+import { samePair, type Attempt, type Focus, type Land, type Pair, type Session, type Trick } from './types';
 import { applyTaps } from './liveTaps';
 import { splitUndos, type QueuedTap } from './watchTaps';
 
@@ -30,6 +31,15 @@ export interface LiveState {
   pair: Pair | null;
   /** Échauffement en cours ; tant qu'il dure, son élément courant est le couple travaillé. */
   warmup: WarmupProgress | null;
+  /**
+   * Exam en cours sur le couple travaillé : chaque essai compte posé/raté et fait le score.
+   * Sinon (par défaut) mode libre : on ne note que les posés, sans toucher au score.
+   */
+  exam?: boolean;
+  /** Couples ajoutés à la sélection sur place (en plus de « À bosser »). */
+  picks?: Pair[];
+  /** Couples retirés de la sélection pour cette séance (« À bosser » reste intact). */
+  hidden?: Pair[];
 }
 
 /* ── Transitions pures ─────────────────────────────────────────────────── */
@@ -66,6 +76,31 @@ export function selectState(state: LiveState, pair: Pair | null): LiveState {
   return state.warmup ? state : { ...state, pair };
 }
 
+/** Ajoute un couple à la sélection du mode libre (sans doublon) et le prend comme couple travaillé. */
+export function addPickState(state: LiveState, pair: Pair): LiveState {
+  const picks = state.picks ?? [];
+  const has = picks.some((p) => samePair(p, pair));
+  return { ...selectState(state, pair), picks: has ? picks : [...picks, pair], hidden: (state.hidden ?? []).filter((p) => !samePair(p, pair)) };
+}
+
+/** Retire un couple de la sélection de la séance. Ses posés restent enregistrés. */
+export function removePickState(state: LiveState, pair: Pair): LiveState {
+  const hidden = state.hidden ?? [];
+  return {
+    ...state,
+    pair: samePair(state.pair, pair) ? null : state.pair,
+    picks: (state.picks ?? []).filter((p) => !samePair(p, pair)),
+    hidden: hidden.some((p) => samePair(p, pair)) ? hidden : [...hidden, pair],
+  };
+}
+
+/** Passe l'exam sur `pair` (ou le couple en cours), ou revient au mode libre. L'échauffement s'arrête pour un exam. */
+export function examState(state: LiveState, on: boolean, pair?: Pair): LiveState {
+  if (!on) return { ...state, exam: false };
+  const target = pair ?? currentPair(state);
+  return { ...state, pair: target, warmup: pair ? null : state.warmup, exam: true };
+}
+
 /** Une session est active tant qu'elle n'a pas de date de fin. Seule définition de la règle. */
 export const findActive = (sessions: Session[]): Session | null => sessions.find((s) => !s.endedAt) ?? null;
 
@@ -86,25 +121,59 @@ export interface LiveView {
   /** Tentatives de la session, chronologiques. */
   sessionAttempts: Attempt[];
   last: Attempt | null;
-  /** Couples travaillés dans la session, du plus récent au plus ancien. */
+  /** Couples travaillés dans la session (essais et posés libres), du plus récent au plus ancien. */
   recent: Pair[];
+  /** Exam en cours sur le couple travaillé (sinon mode libre). */
+  exam: boolean;
+  /** Posés libres de la session, chronologiques. */
+  sessionLands: Land[];
+  /** Dernière action de la session (essai ou posé libre), pour « Annuler ». */
+  lastAction: { trickId: string; stance: Pair['stance']; kind: 'land' | 'landed' | 'missed' } | null;
+  /** Sélection du mode libre, des moins posés aux plus posés (ordre figé au début de la session). */
+  selection: SelectionRow[];
   /** Raccourcis : « À bosser » puis couples récents, sans doublon ni trick archivé. */
   shortcuts: Pair[];
 }
 
-export function liveView(session: Session, state: LiveState | null, tricks: Trick[], attempts: Attempt[], focus: Focus[]): LiveView {
+export interface SelectionRow extends Pair {
+  trick: Trick;
+  /** Posés libres de ce couple dans la session. */
+  session: number;
+  /** Fois posé au total (libre + exam), session comprise. */
+  landed: number;
+  status: Status;
+  /** Le moins posé de la sélection (avant la session) : celui à relancer. */
+  least: boolean;
+}
+
+export function liveView(
+  session: Session,
+  state: LiveState | null,
+  tricks: Trick[],
+  attempts: Attempt[],
+  focus: Focus[],
+  lands: Land[] = [],
+): LiveView {
   const own = state?.sessionId === session.id ? state : null;
   const byId = trickMap(tricks);
   const pair = currentPair(own);
   const trick = pair ? byId.get(pair.trickId) : undefined;
   const valid = !!pair && !!trick && !trick.archived && trick.stances.includes(pair.stance);
-  const stats = valid ? pairView(indexAttempts(attempts), pair!.trickId, pair!.stance) : null;
+  const idx = indexAttempts(attempts);
+  const landIdx = indexAttempts(lands);
+  const stats = valid ? pairView(idx, pair!.trickId, pair!.stance, landIdx) : null;
   const sessionAttempts = attempts.filter((a) => a.sessionId === session.id).sort((a, b) => a.timestamp - b.timestamp);
+  const sessionLands = lands.filter((a) => a.sessionId === session.id).sort((a, b) => a.timestamp - b.timestamp);
   const inPair = stats ? stats.attempts.filter((a) => a.sessionId === session.id) : [];
+  const usable = (p: Pair) => {
+    const t = byId.get(p.trickId);
+    return !!t && !t.archived && t.stances.includes(p.stance);
+  };
 
+  const events = [...sessionAttempts, ...sessionLands].sort((a, b) => a.timestamp - b.timestamp);
   const seen = new Set<string>();
   const recent: Pair[] = [];
-  for (const a of [...sessionAttempts].reverse()) {
+  for (const a of [...events].reverse()) {
     const k = pairKey(a.trickId, a.stance);
     if (seen.has(k)) continue;
     seen.add(k);
@@ -120,6 +189,40 @@ export function liveView(session: Session, state: LiveState | null, tricks: Tric
     shortcuts.push({ trickId: p.trickId, stance: p.stance });
   }
 
+  // Sélection : « À bosser », couples ajoutés sur place, puis ceux travaillés dans la session.
+  const selKeys = new Set<string>();
+  const base: Pair[] = [];
+  const hidden = new Set((own?.hidden ?? []).map((p) => pairKey(p.trickId, p.stance)));
+  for (const p of [...focus, ...(own?.picks ?? []), ...[...recent].reverse()]) {
+    const k = pairKey(p.trickId, p.stance);
+    if (selKeys.has(k) || hidden.has(k) || !usable(p)) continue;
+    selKeys.add(k);
+    base.push({ trickId: p.trickId, stance: p.stance });
+  }
+  const ordered = leastLanded(base, attempts, lands, session.id);
+  const minBefore = ordered[0]?.landed;
+  const selection: SelectionRow[] = ordered.map((p) => {
+    const k = pairKey(p.trickId, p.stance);
+    const st = pairStats(p.trickId, p.stance, idx.get(k) ?? [], landIdx.get(k) ?? []);
+    return {
+      trickId: p.trickId,
+      stance: p.stance,
+      trick: byId.get(p.trickId)!,
+      session: (landIdx.get(k) ?? []).filter((l) => l.sessionId === session.id).length,
+      landed: st.landedTotal,
+      status: st.status,
+      least: ordered.length > 1 && p.landed === minBefore && ordered[1].landed > minBefore,
+    };
+  });
+  const lastEvent = events.at(-1);
+  const lastAction: LiveView['lastAction'] = lastEvent
+    ? {
+        trickId: lastEvent.trickId,
+        stance: lastEvent.stance,
+        kind: 'landed' in lastEvent ? (lastEvent.landed ? 'landed' : 'missed') : 'land',
+      }
+    : null;
+
   const w = own?.warmup;
   return {
     session,
@@ -134,6 +237,10 @@ export function liveView(session: Session, state: LiveState | null, tricks: Tric
     last: sessionAttempts.at(-1) ?? null,
     recent,
     shortcuts,
+    exam: !!own?.exam,
+    sessionLands,
+    lastAction,
+    selection,
   };
 }
 
@@ -158,7 +265,13 @@ export function createLiveSession(db: TrickDB, store: DeviceStore) {
   /** Ouvre une session. Couple de départ : `pair`, sinon le prochain « À bosser ». */
   async function start(opts: { spotId?: string; warmup?: WarmupItem[]; pair?: Pair } = {}): Promise<string> {
     const id = newId();
-    write({ sessionId: id, pair: opts.pair ?? (await next()), warmup: opts.warmup?.length ? { items: opts.warmup, index: 0 } : null });
+    write({
+      sessionId: id,
+      pair: opts.pair ?? (await next()),
+      warmup: opts.warmup?.length ? { items: opts.warmup, index: 0 } : null,
+      // Couple demandé (« Bosser ce trick ») : il entre dans la sélection du mode libre.
+      picks: opts.pair ? [opts.pair] : [],
+    });
     await db.sessions.add({ id, startedAt: Date.now(), spotId: opts.spotId });
     return id;
   }
@@ -170,6 +283,40 @@ export function createLiveSession(db: TrickDB, store: DeviceStore) {
     async select(pair: Pair | null) {
       const s = await own();
       if (s) write(selectState(s, pair));
+    },
+
+    /** Ajoute un couple à la sélection du mode libre. */
+    async addPick(pair: Pair) {
+      const s = await own();
+      if (s) write(addPickState(s, pair));
+    },
+
+    /** Retire un couple de la sélection de la séance. */
+    async removePick(pair: Pair) {
+      const s = await own();
+      if (s) write(removePickState(s, pair));
+    },
+
+    /** Passer l'exam sur un couple (ou le couple en cours), ou revenir au mode libre. */
+    async setExam(on: boolean, pair?: Pair) {
+      const s = await own();
+      if (s) write(examState(s, on, pair));
+    },
+
+    /**
+     * Mode libre : note un posé sur `pair` (ou le couple travaillé), qui devient le couple en cours.
+     * Ne compte ni raté ni score. Sans effet si le couple n'est pas valide.
+     */
+    async land(pair?: Pair): Promise<Land | null> {
+      const s = await own();
+      const target = pair ?? currentPair(s);
+      if (!s || !target) return null;
+      const trick = await db.tricks.get(target.trickId);
+      if (!trick || trick.archived || !trick.stances.includes(target.stance)) return null;
+      if (pair && !s.warmup) write(selectState(s, pair));
+      const land: Land = { id: newId(), sessionId: s.sessionId, trickId: target.trickId, stance: target.stance, timestamp: stamp() };
+      await db.lands.add(land);
+      return land;
     },
 
     async nextWarmup() {
@@ -185,11 +332,11 @@ export function createLiveSession(db: TrickDB, store: DeviceStore) {
     /** Bosser ce couple maintenant : dans la session en cours (échauffement interrompu), sinon dans une nouvelle. */
     async workOn(pair: Pair) {
       const s = await own();
-      if (s) write(workOnState(s, pair));
+      if (s) write(addPickState(workOnState(s, pair), pair));
       else await start({ pair });
     },
 
-    /** Enregistre un essai sur le couple travaillé. Sans effet si aucun couple valide. */
+    /** Enregistre un essai d'exam sur le couple travaillé. Sans effet si aucun couple valide. */
     async record(landed: boolean): Promise<Attempt | null> {
       const s = await own();
       const pair = currentPair(s);
@@ -209,21 +356,32 @@ export function createLiveSession(db: TrickDB, store: DeviceStore) {
      */
     async recordTaps(queue: QueuedTap[]): Promise<Attempt[]> {
       const { taps, undone } = splitUndos(queue);
-      if (undone.length) await db.attempts.bulkDelete(undone);
+      if (undone.length) await Promise.all([db.attempts.bulkDelete(undone), db.lands.bulkDelete(undone)]);
       const s = await active();
-      const list = applyTaps(taps, s, currentPair(await own()), await db.tricks.toArray());
-      if (list.length) await db.attempts.bulkPut(list);
-      return list;
+      const state = await own();
+      const list = applyTaps(taps, s, currentPair(state), await db.tricks.toArray());
+      if (state?.exam) {
+        if (list.length) await db.attempts.bulkPut(list);
+        return list;
+      }
+      // Mode libre : un « posé » de la montre ou de l'écran verrouillé devient un posé libre, un « raté » est ignoré.
+      const lands: Land[] = list.filter((a) => a.landed).map(({ landed: _l, ...l }) => l);
+      if (lands.length) await db.lands.bulkPut(lands);
+      return list.filter((a) => a.landed);
     },
 
-    /** Annule le dernier essai de la session active. */
-    async undo(): Promise<Attempt | null> {
+    /** Annule la dernière action de la session active : essai d'exam ou posé libre, le plus récent des deux. */
+    async undo(): Promise<Attempt | Land | null> {
       const s = await active();
       if (!s) return null;
-      const list = await db.attempts.where('sessionId').equals(s.id).sortBy('timestamp');
-      const last = list.at(-1);
-      if (last) await db.attempts.delete(last.id);
-      return last ?? null;
+      const lastAttempt = (await db.attempts.where('sessionId').equals(s.id).sortBy('timestamp')).at(-1);
+      const lastLand = (await db.lands.where('sessionId').equals(s.id).sortBy('timestamp')).at(-1);
+      if (lastLand && (!lastAttempt || lastLand.timestamp > lastAttempt.timestamp)) {
+        await db.lands.delete(lastLand.id);
+        return lastLand;
+      }
+      if (lastAttempt) await db.attempts.delete(lastAttempt.id);
+      return lastAttempt ?? null;
     },
 
     /** Termine la session active ; l'état en direct est effacé. */
@@ -237,8 +395,9 @@ export function createLiveSession(db: TrickDB, store: DeviceStore) {
 
     /** Supprime une session et ses tentatives (les clips restent, détachés). */
     async remove(sessionId: string) {
-      await db.transaction('rw', [db.sessions, db.attempts, db.clips], async () => {
+      await db.transaction('rw', [db.sessions, db.attempts, db.lands, db.clips], async () => {
         await db.attempts.where('sessionId').equals(sessionId).delete();
+        await db.lands.where('sessionId').equals(sessionId).delete();
         await db.clips.where('sessionId').equals(sessionId).modify({ sessionId: undefined });
         await db.sessions.delete(sessionId);
       });
@@ -268,11 +427,12 @@ export function useLiveSession(): LiveView | null | undefined {
   const tricks = useTricks();
   const attempts = useAttempts();
   const focus = useFocus();
+  const lands = useLands();
   const [state] = useDevice<LiveState | null>(DEVICE_KEYS.live, null);
   return useMemo(() => {
-    if (session === undefined || !tricks || !attempts || !focus) return undefined;
+    if (session === undefined || !tricks || !attempts || !focus || !lands) return undefined;
     if (!session) return null;
-    return liveView(session, state, tricks, attempts, focus);
-  }, [session, tricks, attempts, focus, state]);
+    return liveView(session, state, tricks, attempts, focus, lands);
+  }, [session, tricks, attempts, focus, lands, state]);
 }
 

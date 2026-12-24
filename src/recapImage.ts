@@ -2,6 +2,7 @@
  * Image du bilan du mois (1080 × 1350, format portrait des réseaux), dessinée sur un <canvas> dans
  * la DA Violet Ink. Tout se fait sur le téléphone : l'image n'est jamais envoyée nulle part.
  */
+import { palette } from './theme';
 import { locale, t, tn } from './i18n';
 import { monthLabel, type MonthRecap } from './recap';
 import { STATUS_LABEL, type Status } from './rules';
@@ -10,17 +11,22 @@ import { BELT_COLOR, BELT_LABEL, STANCE_LABEL, type Belt } from './types';
 export const RECAP_WIDTH = 1080;
 export const RECAP_HEIGHT = 1350;
 
-const C = {
-  page: '#a994ff',
-  card: '#c8bbff',
-  ink: '#0b0a10',
-  inkSoft: '#2a2340',
-  line: '#8a72ec',
-  white: '#ffffff',
-  onInk: '#c8bbff',
-  rowLine: '#2a2340',
-  status: { never: '#b9a9f6', progress: '#c9803f', solid: '#d4d7df', acquired: '#f2c230' } as Record<Status, string>,
+/** Couleurs de l'image : celles du thème choisi au moment du dessin. */
+const colors = () => {
+  const p = palette();
+  return {
+    page: p.page,
+    card: p.card,
+    ink: '#0b0a10',
+    inkSoft: p.inkSoft,
+    line: p.line,
+    white: '#ffffff',
+    onInk: p.card,
+    rowLine: p.inkSoft,
+    status: { never: p.never, unlocked: p.unlocked, progress: '#c9803f', solid: '#d4d7df', acquired: '#f2c230' } as Record<Status, string>,
+  };
 };
+let C = colors();
 const SANS = 'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
 const PAD = 72;
@@ -119,6 +125,7 @@ export interface RecapImageInput {
 
 /** Dessine le bilan dans un canvas 1080 × 1350 (le crée si besoin). */
 export async function drawRecap({ recap, trickName }: RecapImageInput, canvas: HTMLCanvasElement = document.createElement('canvas')) {
+  C = colors();
   await fontsReady();
   canvas.width = RECAP_WIDTH;
   canvas.height = RECAP_HEIGHT;

@@ -80,6 +80,8 @@ describe('activityState', () => {
       stats: { score: 7 },
       pairSession: { attempts: 3, landed: 2 },
       sessionAttempts: [attempt(true), attempt(true), attempt(false), attempt(false, kickflip)],
+      exam: true,
+      sessionLands: [],
       ...over,
     }) as LiveView;
 
@@ -93,6 +95,7 @@ describe('activityState', () => {
       pairAttempts: 3,
       pairLanded: 2,
       score: '7/10',
+      free: false,
     });
   });
 
@@ -104,5 +107,14 @@ describe('activityState', () => {
 
   it('score inconnu affiché comme un tiret', () => {
     expect(activityState(view({ stats: { score: null } as LiveView['stats'] }), 'x').score).toBe('–');
+  });
+
+  it('en mode libre : posés de la séance et total, sans score', () => {
+    const land = (pair: Pair = ollie) => ({ id: String(Math.random()), sessionId: 's1', ...pair, timestamp: 1 });
+    const s = activityState(
+      view({ exam: false, sessionLands: [land(), land(), land(kickflip)], stats: { score: null, landedTotal: 9 } as LiveView['stats'] }),
+      'x',
+    );
+    expect(s).toMatchObject({ sessionAttempts: 3, sessionLanded: 3, pairAttempts: 2, pairLanded: 2, score: '×9', free: true });
   });
 });

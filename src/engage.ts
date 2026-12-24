@@ -11,7 +11,7 @@ import { useBeltProgress, useFocus, useSessions, useStats } from './hooks';
 import { lang } from './i18n';
 import { isNative } from './native';
 import { pairKey } from './stats';
-import { DEFAULT_REMINDER, planReminders, weekStreak, widgetSnapshot, type NextTrick, type ReminderSettings } from './streak';
+import { DEFAULT_REMINDER, DEFAULT_WEEK_GOAL, planReminders, weekStreak, widgetSnapshot, type NextTrick, type ReminderSettings } from './streak';
 
 const WidgetBridge = registerPlugin<{ update(o: { json: string }): Promise<void> }>('WidgetBridge');
 
@@ -39,10 +39,17 @@ export function useReminderSettings(): [ReminderSettings, (s: ReminderSettings) 
   return [stored ?? DEFAULT_REMINDER, set];
 }
 
+/** Objectif de jours roulés par semaine (réglage de l'appareil). */
+export function useWeekGoal(): [number, (n: number) => void] {
+  const [stored, set] = useDevice<number | null>(DEVICE_KEYS.weekGoal, null);
+  return [stored ?? DEFAULT_WEEK_GOAL, set];
+}
+
 /** Série en cours, pour l'accueil. */
 export function useStreak() {
   const sessions = useSessions();
-  return useMemo(() => (sessions ? weekStreak(sessions, new Date()) : undefined), [sessions]);
+  const [goal] = useWeekGoal();
+  return useMemo(() => (sessions ? weekStreak(sessions, new Date(), goal) : undefined), [sessions, goal]);
 }
 
 /** Garde rappels et widget à jour quand les données changent. À monter une fois (natif seulement). */
@@ -52,6 +59,7 @@ export function useEngagementSync() {
   const { tricks, stats } = useStats();
   const belts = useBeltProgress();
   const [settings] = useReminderSettings();
+  const [goal] = useWeekGoal();
 
   const next = useMemo<NextTrick | null>(() => {
     if (!tricks || !focus || !stats) return null;
@@ -63,20 +71,20 @@ export function useEngagementSync() {
 
   const ready = !!sessions && !!belts;
   const today = new Date().toDateString();
-  const key = JSON.stringify([today, lang(), settings, sessions?.length, sessions?.[0]?.startedAt, next, belts?.filter((b) => b.unlocked).length]);
+  const key = JSON.stringify([today, lang(), settings, goal, sessions?.length, sessions?.[0]?.startedAt, next, belts?.filter((b) => b.unlocked).length]);
 
   useEffect(() => {
     if (!isNative || !ready) return;
     const now = new Date();
     const medals = { unlocked: belts!.filter((b) => b.unlocked).length, total: belts!.length };
-    void WidgetBridge.update({ json: JSON.stringify(widgetSnapshot(sessions!, now, next, medals)) }).catch(() => undefined);
+    void WidgetBridge.update({ json: JSON.stringify(widgetSnapshot(sessions!, now, next, medals, goal)) }).catch(() => undefined);
 
     void (async () => {
       const ln = notifications();
       const pending = await ln.getPending();
       if (pending.notifications.length) await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
       if (!settings.enabled || (await reminderPermission()) !== 'granted') return;
-      const plan = planReminders(settings, sessions!, now, next);
+      const plan = planReminders(settings, sessions!, now, next, goal);
       if (plan.length) await ln.schedule({ notifications: plan.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: r.at } })) });
     })().catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps

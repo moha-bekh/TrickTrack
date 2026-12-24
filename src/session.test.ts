@@ -6,7 +6,7 @@ import { DEVICE_KEYS, createDeviceStore, memoryStorage } from './device';
 import { canPin, nextFocus, usableFocus } from './focus';
 import { MAX_FOCUS } from './rules';
 import { advanceWarmup, createLiveSession, currentPair, liveView, workOnState, type LiveState } from './session';
-import type { WarmupItem } from './stats';
+import { leastLanded, pairStats, type WarmupItem } from './stats';
 
 let n = 0;
 /** Une base vierge (pré-remplie avec le répertoire), un stockage en mémoire, et les modules branchés dessus. */
@@ -67,7 +67,7 @@ describe('session en direct : cycle de vie', () => {
     await live.record(false);
     expect(await db.attempts.where('sessionId').equals(id).count()).toBe(2);
     const undone = await live.undo();
-    expect(undone?.landed).toBe(false);
+    expect(undone && 'landed' in undone && undone.landed).toBe(false);
     expect(await db.attempts.where('sessionId').equals(id).count()).toBe(1);
 
     expect(await live.finish('  bien  ')).toBe(id);
@@ -223,10 +223,80 @@ describe('« À bosser »', () => {
   });
 });
 
-describe('session en direct : taps de l’écran verrouillé et de la montre', () => {
-  it('chaque tap devient une tentative du couple en cours, une seule fois même rejoué', async () => {
+describe('session en direct : mode libre et exam', () => {
+  it('le mode libre ne note que des posés, sans score ; l’exam compte posé/raté', async () => {
     const { db, live } = setup();
     const id = await live.start({ pair: ollie });
+    await live.land();
+    await live.land(kickflip);
+    expect(await db.lands.where('sessionId').equals(id).count()).toBe(2);
+    expect(await db.attempts.count()).toBe(0);
+    await live.setExam(true, kickflip);
+    await live.record(false);
+    expect(await db.attempts.count()).toBe(1);
+    // Annuler retire la dernière action, essai ou posé.
+    await live.undo();
+    expect(await db.attempts.count()).toBe(0);
+    await live.undo();
+    expect(await db.lands.count()).toBe(1);
+    await live.remove(id);
+    expect(await db.lands.count()).toBe(0);
+  });
+
+  it('retirer un trick de la sélection le cache pour la séance, le rajouter le remet', async () => {
+    const { db, live, store } = setup();
+    const id = await live.start({ pair: ollie });
+    await live.addPick(kickflip);
+    await live.land(kickflip);
+    const rows = async () => {
+      const s = (await db.sessions.get(id))!;
+      return liveView(s, store.read(DEVICE_KEYS.live, null), await db.tricks.toArray(), [], [], await db.lands.toArray()).selection.map((r) => r.trickId);
+    };
+    expect(await rows()).toContain('kickflip');
+    await live.removePick(kickflip);
+    expect(await rows()).not.toContain('kickflip');
+    expect(await db.lands.count()).toBe(1); // les posés restent
+    await live.addPick(kickflip);
+    expect(await rows()).toContain('kickflip');
+  });
+
+  it('« Bosser ce trick » l’ajoute à la sélection du mode libre, session ouverte ou non', async () => {
+    const { db, live, store } = setup();
+    const rows = async () => {
+      const s = (await live.active())!;
+      return liveView(s, store.read(DEVICE_KEYS.live, null), await db.tricks.toArray(), [], [], []).selection.map((r) => r.trickId);
+    };
+    await live.workOn(kickflip);
+    expect(await rows()).toEqual(['kickflip']);
+    await live.workOn(ollie);
+    expect(await rows()).toEqual(expect.arrayContaining(['kickflip', 'ollie']));
+  });
+
+  it('un couple posé en libre jamais évalué est « Débloqué », l’exam reprend la main', () => {
+    const land = (n: number) => ({ id: `l${n}`, sessionId: 's', trickId: 'ollie', stance: 'regular' as const, timestamp: n });
+    expect(pairStats('ollie', 'regular', [], [land(1), land(2)])).toMatchObject({ status: 'unlocked', score: null, lands: 2, landedTotal: 2 });
+    const miss = { id: 'a', sessionId: 's', trickId: 'ollie', stance: 'regular' as const, landed: false, timestamp: 3 };
+    expect(pairStats('ollie', 'regular', [miss], [land(1)])).toMatchObject({ status: 'progress', score: 0, landedTotal: 1 });
+  });
+
+  it('la sélection du mode libre met en tête les couples les moins posés', () => {
+    const land = (trickId: string, n: number, sessionId = 'old') => ({ id: `${trickId}${n}`, sessionId, trickId, stance: 'regular' as const, timestamp: n });
+    const pairs = [ollie, kickflip, { trickId: 'heelflip', stance: 'regular' as const }];
+    const lands = [land('ollie', 1), land('ollie', 2), land('kickflip', 3), land('heelflip', 4, 'now'), land('heelflip', 5, 'now')];
+    // Les posés de la session en cours ne bougent pas l'ordre.
+    expect(leastLanded(pairs, [], lands, 'now').map((p) => [p.trickId, p.landed])).toEqual([
+      ['heelflip', 0],
+      ['kickflip', 1],
+      ['ollie', 2],
+    ]);
+  });
+});
+
+describe('session en direct : taps de l’écran verrouillé et de la montre', () => {
+  it('en exam, chaque tap devient une tentative du couple en cours, une seule fois même rejoué', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: ollie });
+    await live.setExam(true);
     const tap = { id: 'a', sessionId: id, landed: true, timestamp: Date.now() + 5 };
     await live.recordTaps([tap]);
     await live.recordTaps([tap]); // rejoué après un plantage avant l'acquittement
@@ -241,6 +311,20 @@ describe('session en direct : taps de l’écran verrouillé et de la montre', (
     await live.start({ pair: ollie });
     await live.recordTaps([{ id: 'y', sessionId: 'other', landed: false, timestamp: Date.now() }]);
     expect(await db.attempts.count()).toBe(0);
+  });
+
+  it('en mode libre, un tap « posé » devient un posé libre et un « raté » est ignoré', async () => {
+    const { db, live } = setup();
+    const id = await live.start({ pair: ollie });
+    const now = Date.now();
+    await live.recordTaps([
+      { id: 'a', sessionId: id, landed: true, timestamp: now },
+      { id: 'b', sessionId: id, landed: false, timestamp: now + 1 },
+    ]);
+    expect(await db.attempts.count()).toBe(0);
+    expect(await db.lands.toArray()).toMatchObject([{ id: 'tap-a', trickId: 'ollie', stance: 'regular' }]);
+    await live.recordTaps([{ id: 'undo-a', undoes: 'a', sessionId: id, landed: false, timestamp: now + 2 }]);
+    expect(await db.lands.count()).toBe(0);
   });
 
   it('une annulation de la montre supprime la tentative du tap', async () => {

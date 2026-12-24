@@ -16,12 +16,12 @@ import {
   type Status,
 } from './rules';
 import { usableFocus } from './focus';
-import { BELTS, CATEGORIES, beltRank, type Attempt, type Belt, type Focus, type Stance, type Trick } from './types';
+import { BELTS, CATEGORIES, beltRank, type Attempt, type Belt, type Focus, type Land, type Stance, type Trick } from './types';
 
 export type PairKey = `${string}|${Stance}`;
 export const pairKey = (trickId: string, stance: Stance): PairKey => `${trickId}|${stance}`;
 
-const byTime = (a: Attempt, b: Attempt) => a.timestamp - b.timestamp;
+const byTime = (a: { timestamp: number }, b: { timestamp: number }) => a.timestamp - b.timestamp;
 
 /** Score sur 10 : réussites sur les N dernières tentatives, ramené sur 10 s'il y en a moins. */
 export function computeScore(attempts: Attempt[]): number | null {
@@ -77,11 +77,15 @@ export interface PairStats {
   status: Status;
   count: number;
   lastAt: number | null;
+  /** Posés en mode libre (hors exam). */
+  lands: number;
+  /** Fois où le trick a été posé, libre et exam confondus : la stat « combien de fois je l'ai mis ». */
+  landedTotal: number;
 }
 
-/** Index de toutes les tentatives par couple. */
-export function indexAttempts(attempts: Attempt[]): Map<PairKey, Attempt[]> {
-  const map = new Map<PairKey, Attempt[]>();
+/** Index de toutes les tentatives (ou posés libres) par couple, chronologique. */
+export function indexAttempts<T extends Attempt | Land>(attempts: T[]): Map<PairKey, T[]> {
+  const map = new Map<PairKey, T[]>();
   for (const a of attempts) {
     const k = pairKey(a.trickId, a.stance);
     const list = map.get(k);
@@ -92,28 +96,61 @@ export function indexAttempts(attempts: Attempt[]): Map<PairKey, Attempt[]> {
   return map;
 }
 
-export function pairStats(trickId: string, stance: Stance, attempts: Attempt[]): PairStats {
+/**
+ * Stats d'un couple. Le score et le statut ne viennent que des tentatives d'exam ;
+ * les posés libres font seulement passer un couple jamais évalué de « Nouveau » à « Débloqué ».
+ * `lastAt` couvre les deux : un couple posé en libre a bien été travaillé.
+ */
+export function pairStats(trickId: string, stance: Stance, attempts: Attempt[], lands: Land[] = []): PairStats {
+  const exam = computeStatus(attempts);
+  const stamps = [...attempts, ...lands].map((a) => a.timestamp);
   return {
     trickId,
     stance,
     score: computeScore(attempts),
-    status: computeStatus(attempts),
+    status: exam === 'never' && lands.length > 0 ? 'unlocked' : exam,
     count: attempts.length,
-    lastAt: attempts.length ? Math.max(...attempts.map((a) => a.timestamp)) : null,
+    lastAt: stamps.length ? Math.max(...stamps) : null,
+    lands: lands.length,
+    landedTotal: lands.length + attempts.filter((a) => a.landed).length,
   };
 }
 
 /** Statistiques de tous les couples applicables des tricks fournis. */
-export function allStats(tricks: Trick[], attempts: Attempt[]): Map<PairKey, PairStats> {
+export function allStats(tricks: Trick[], attempts: Attempt[], lands: Land[] = []): Map<PairKey, PairStats> {
   const idx = indexAttempts(attempts);
+  const landIdx = indexAttempts(lands);
   const out = new Map<PairKey, PairStats>();
   for (const t of tricks) {
     for (const s of t.stances) {
       const k = pairKey(t.id, s);
-      out.set(k, pairStats(t.id, s, idx.get(k) ?? []));
+      out.set(k, pairStats(t.id, s, idx.get(k) ?? [], landIdx.get(k) ?? []));
     }
   }
   return out;
+}
+
+/**
+ * Les couples à relancer : parmi `pairs`, ceux qu'on a le moins posés (libre + exam), du moins au plus posé.
+ * `before` exclut une session (celle en cours) : l'ordre ne bouge pas pendant qu'on tape.
+ */
+export function leastLanded<P extends { trickId: string; stance: Stance }>(
+  pairs: P[],
+  attempts: Attempt[],
+  lands: Land[],
+  before?: string,
+): (P & { landed: number })[] {
+  const keep = <T extends Attempt | Land>(l: T[]) => (before ? l.filter((a) => a.sessionId !== before) : l);
+  const idx = indexAttempts(keep(attempts));
+  const landIdx = indexAttempts(keep(lands));
+  return pairs
+    .map((p, i) => {
+      const k = pairKey(p.trickId, p.stance);
+      const landed = (landIdx.get(k)?.length ?? 0) + (idx.get(k) ?? []).filter((a) => a.landed).length;
+      return { ...p, landed, i };
+    })
+    .sort((a, b) => a.landed - b.landed || a.i - b.i)
+    .map(({ i: _i, ...p }) => p as P & { landed: number });
 }
 
 export interface SessionPoint {
@@ -295,11 +332,16 @@ export interface PairView extends PairStats {
 }
 
 /** Tout ce qu'un écran affiche pour un couple, à partir de l'index des tentatives. */
-export function pairView(index: Map<PairKey, Attempt[]>, trickId: string, stance: Stance): PairView {
+export function pairView(
+  index: Map<PairKey, Attempt[]>,
+  trickId: string,
+  stance: Stance,
+  landIndex: Map<PairKey, Land[]> = new Map(),
+): PairView {
   const attempts = index.get(pairKey(trickId, stance)) ?? [];
   const window = attempts.slice(-SCORE_WINDOW);
   return {
-    ...pairStats(trickId, stance, attempts),
+    ...pairStats(trickId, stance, attempts, landIndex.get(pairKey(trickId, stance)) ?? []),
     attempts,
     window,
     windowLanded: window.filter((a) => a.landed).length,

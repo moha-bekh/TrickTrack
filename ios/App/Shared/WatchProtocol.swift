@@ -34,8 +34,11 @@ struct WatchLiveState: Codable, Equatable {
     /// "7/10" or "–".
     var score: String
     var processed: [String]
+    /// Free mode: only landings count, no Raté button.
+    var free: Bool? = nil
 
     var hasPair: Bool { trickId != nil && stance != nil }
+    var isFree: Bool { free ?? false }
 
     static let inactive = WatchLiveState(
         active: false, sessionId: nil, trick: "", trickId: nil, stance: nil,

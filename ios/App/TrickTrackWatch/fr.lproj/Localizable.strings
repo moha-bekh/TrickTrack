@@ -11,3 +11,5 @@
 "watch.session %lld %lld" = "Session · %1$lld/%2$lld posés";
 "watch.pair %lld %lld" = "Ce trick · %1$lld/%2$lld";
 "watch.score %@" = "Score %@";
+"watch.freeSession %lld" = "Séance · %lld posés";
+"watch.freePair %lld %@" = "Ce trick · ×%1$lld · total %2$@";

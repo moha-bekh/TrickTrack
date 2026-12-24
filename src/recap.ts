@@ -67,7 +67,7 @@ export function homeRecapMonth(sessions: Pick<Session, 'startedAt'>[], now: Date
   return sessions.some((s) => s.startedAt >= from && s.startedAt < to) ? m : null;
 }
 
-const RANK: Record<Status, number> = { never: 0, progress: 1, solid: 2, acquired: 3 };
+const RANK: Record<Status, number> = { never: 0, unlocked: 1, progress: 2, solid: 3, acquired: 4 };
 
 export interface RecapPair {
   trickId: string;

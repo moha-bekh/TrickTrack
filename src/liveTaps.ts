@@ -33,8 +33,10 @@ export interface LiveActivityState {
   sessionLanded: number;
   pairAttempts: number;
   pairLanded: number;
-  /** « 7/10 » ou « – ». */
+  /** « 7/10 » ou « – ». En mode libre : « ×12 » (fois posé au total). */
   score: string;
+  /** Mode libre : pas de bouton « Raté », seuls les posés comptent. */
+  free: boolean;
 }
 
 export const tapAttemptId = (tap: Pick<LiveTap, 'id'>) => `tap-${tap.id}`;
@@ -73,9 +75,24 @@ export function applyTaps(taps: LiveTap[], session: Session | null, currentPair:
 /** État de l'activité pour la vue de session ; `noTrick` s'affiche quand aucun couple valide n'est choisi. */
 export function activityState(view: LiveView, noTrick: string): LiveActivityState {
   const landed = view.sessionAttempts.filter((a) => a.landed).length;
-  const base = { sessionAttempts: view.sessionAttempts.length, sessionLanded: landed };
+  const base = { sessionAttempts: view.sessionAttempts.length, sessionLanded: landed, free: !view.exam };
   if (!view.valid || !view.pair || !view.trick) {
     return { ...base, trick: noTrick, pairAttempts: 0, pairLanded: 0, score: '–' };
+  }
+  if (!view.exam) {
+    // Mode libre : pas de raté ni de score, on affiche les posés de la séance et le total.
+    const n = view.sessionLands.filter((l) => l.trickId === view.pair!.trickId && l.stance === view.pair!.stance).length;
+    return {
+      ...base,
+      trick: `${view.trick.name} ${STANCE_SHORT[view.pair.stance]}`,
+      trickId: view.pair.trickId,
+      stance: view.pair.stance,
+      sessionAttempts: view.sessionLands.length,
+      sessionLanded: view.sessionLands.length,
+      pairAttempts: n,
+      pairLanded: n,
+      score: `×${view.stats?.landedTotal ?? n}`,
+    };
   }
   const score = view.stats?.score ?? null;
   return {

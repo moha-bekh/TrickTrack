@@ -57,7 +57,7 @@ export const PREREQUISITES: Record<string, Prerequisite[]> = {
   'axle-stall': [solid('50-50-stall')],
 };
 
-const STATUS_RANK: Record<Status, number> = { never: 0, progress: 1, solid: 2, acquired: 3 };
+const STATUS_RANK: Record<Status, number> = { never: 0, unlocked: 1, progress: 2, solid: 3, acquired: 4 };
 
 /** Position principale d'un trick : regular, sinon la première applicable. */
 export function mainStance(t: Pick<Trick, 'stances'>): Stance {

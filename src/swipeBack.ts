@@ -1,16 +1,30 @@
 /**
- * Retour par glissement depuis le bord gauche, comme dans Safari : la page suit le doigt,
+ * Retour par glissement depuis le bord gauche, comme dans les apps iOS : la page suit le doigt,
  * et si on la lâche assez loin, on revient à la page précédente.
+ *
+ * - useSwipeBack(enabled) : monté une fois par l'app, actif sur toute page qui n'est pas un onglet.
+ * - useBackTarget(fn) : une page impose sa destination de retour (TopBar `backTo`) ; sinon history.back().
  */
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { back } from './router';
 
 /** Largeur de la zone de départ du geste, depuis le bord gauche (px). */
-export const EDGE_SWIPE = 24;
+export const EDGE_SWIPE = 28;
 
-export function useSwipeBack(onBack: (() => void) | null) {
-  const cb = useRef(onBack);
-  cb.current = onBack;
-  const enabled = !!onBack;
+let target: (() => void) | null = null;
+const goBack = () => (target ? target() : back());
+
+/** Destination du retour pour la page affichée (null : retour dans l'historique). */
+export function useBackTarget(fn: (() => void) | null) {
+  useEffect(() => {
+    target = fn;
+    return () => {
+      if (target === fn) target = null;
+    };
+  });
+}
+
+export function useSwipeBack(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
@@ -59,7 +73,7 @@ export function useSwipeBack(onBack: (() => void) | null) {
         return;
       }
       if (reduced) {
-        cb.current?.();
+        goBack();
         return;
       }
       set(innerWidth, 180);
@@ -68,7 +82,7 @@ export function useSwipeBack(onBack: (() => void) | null) {
         const reset = () => set(0);
         addEventListener('hashchange', reset, { once: true });
         setTimeout(reset, 400);
-        cb.current?.();
+        goBack();
       }, 180);
     };
     const cancel = () => {

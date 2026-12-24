@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { STATUS_LABEL, type Status } from '../rules';
+import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { ACQUIRED_SESSIONS, MIN_ATTEMPTS_PER_SESSION, SCORE_WINDOW, SOLID_THRESHOLD, STATUS_LABEL, type Status } from '../rules';
 import { back, go } from '../router';
-import { useSwipeBack } from '../swipeBack';
+import { useBackTarget } from '../swipeBack';
 import { locale, t as tr } from '../i18n';
 import { Icon } from './icons';
 import type { PinResult } from '../focus';
@@ -12,12 +12,14 @@ import { BELT_COLOR, BELT_LABEL, type Belt } from '../types';
 
 export const STATUS_CLASS: Record<Status, string> = {
   never: 'bg-never text-never-ink',
+  unlocked: 'bg-unlocked text-ink',
   progress: 'bg-progress text-ink',
   solid: 'bg-solid text-ink',
   acquired: 'bg-acquired text-ink',
 };
 export const STATUS_TEXT: Record<Status, string> = {
   never: 'text-faint',
+  unlocked: 'text-ink',
   progress: 'text-ink',
   solid: 'text-ink',
   acquired: 'text-ink',
@@ -35,9 +37,12 @@ export function ScoreCell({
   label,
   size = 'md',
   certified,
+  landed,
 }: {
   score: number | null;
   status: Status;
+  /** Fois posé (libre + exam) : affiché à la place du score pour un couple « Débloqué ». */
+  landed?: number;
   disabled?: boolean;
   onClick?: () => void;
   label?: string;
@@ -59,7 +64,7 @@ export function ScoreCell({
         STATUS_CLASS[status],
       )}
     >
-      {formatScore(score)}
+      {status === 'unlocked' && landed ? `×${landed}` : formatScore(score)}
       {certified && <CertifiedSeal className="absolute -top-1 -right-1" />}
     </button>
   );
@@ -106,25 +111,127 @@ export function BeltDot({ belt, size = 12 }: { belt?: Belt; size?: number }) {
   );
 }
 
-export function Legend() {
+const LEGEND_ORDER: Status[] = [
+  "never",
+  "unlocked",
+  "progress",
+  "solid",
+  "acquired",
+];
+
+/** Ce que veut dire chaque statut, en une phrase. Les seuils viennent de rules.ts. */
+function statusMeaning(s: Status): string {
+  switch (s) {
+    case "never":
+      return tr("Pas encore posé.");
+    case "unlocked":
+      return tr(
+        "Posé en mode libre, pas encore passé en exam. La case affiche le nombre de posés.",
+      );
+    case "progress":
+      return tr("En exam, moins de {n}/10 sur tes {w} derniers essais.", {
+        n: SOLID_THRESHOLD,
+        w: SCORE_WINDOW,
+      });
+    case "solid":
+      return tr("Au moins {n}/10 sur tes {w} derniers essais.", {
+        n: SOLID_THRESHOLD,
+        w: SCORE_WINDOW,
+      });
+    case "acquired":
+      return tr(
+        "Solide {s} sessions de suite (au moins {m} essais par session).",
+        { s: ACQUIRED_SESSIONS, m: MIN_ATTEMPTS_PER_SESSION },
+      );
+  }
+}
+
+const Swatch = ({ status, size = 14 }: { status: Status; size?: number }) => (
+  <span
+    aria-hidden
+    className={cx(
+      "inline-block shrink-0 rounded-[4px] ring-1 ring-ink/20",
+      STATUS_CLASS[status].split(" ")[0],
+    )}
+    style={{ width: size, height: size }}
+  />
+);
+
+/**
+ * Légende de la grille : les couleurs seules, dans l'ordre de progression.
+ * Le bouton ⓘ déplie la signification de chaque statut juste en dessous.
+ */
+export function Legend({
+  className,
+  trailing,
+}: {
+  className?: string;
+  trailing?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <div className="flex flex-wrap justify-between gap-x-3 gap-y-2">
-      {(['never', 'progress', 'solid', 'acquired'] as Status[]).map((s) => (
-        <span key={s} className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-ink-soft">
-          <span className={cx('inline-block h-3.5 w-3.5 rounded-[4px] ring-1 ring-ink/20', STATUS_CLASS[s].split(' ')[0])} />
-          {STATUS_LABEL[s]}
-        </span>
-      ))}
-      <span className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-ink-soft">
-        <CertifiedSeal size={14} />
-        {tr('Filmé')}
-      </span>
+    <div className={className}>
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+          className="-ml-1.5 flex min-h-9 items-center gap-1.5 rounded-full px-1.5 text-ink-soft active:bg-card-soft"
+        >
+          <span className="sr-only">{tr("Légende des couleurs")}</span>
+          <span className="flex items-center gap-1" aria-hidden>
+            {LEGEND_ORDER.map((s) => (
+              <Swatch key={s} status={s} />
+            ))}
+            <CertifiedSeal size={14} className="ml-0.5 ring-0" />
+          </span>
+          <Icon name="info" size={18} className={cx(open && "text-ink")} />
+        </button>
+        {trailing}
+      </div>
+      {open && (
+        <dl
+          id={id}
+          className="mt-2 grid gap-2.5 rounded-[14px] border border-line bg-card p-3.5"
+        >
+          {LEGEND_ORDER.map((s) => (
+            <div
+              key={s}
+              className="grid grid-cols-[14px_1fr] items-start gap-x-2.5"
+            >
+              <span className="pt-[3px]">
+                <Swatch status={s} />
+              </span>
+              <div>
+                <dt className="text-sm font-bold">{STATUS_LABEL[s]}</dt>
+                <dd className="text-[13px] leading-snug text-ink-soft">
+                  {statusMeaning(s)}
+                </dd>
+              </div>
+            </div>
+          ))}
+          <div className="grid grid-cols-[14px_1fr] items-start gap-x-2.5">
+            <span className="pt-[3px]">
+              <CertifiedSeal size={14} className="ring-0" />
+            </span>
+            <div>
+              <dt className="text-sm font-bold">{tr("Filmé")}</dt>
+              <dd className="text-[13px] leading-snug text-ink-soft">
+                {tr("Filmé avec l’app : le trick est certifié en vidéo.")}
+              </dd>
+            </div>
+          </div>
+        </dl>
+      )}
     </div>
   );
 }
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'ghost' | 'danger';
+  /** danger : contour rouge ; destructive : bouton plein rouge (action qui efface). */
+  variant?: 'primary' | 'ghost' | 'danger' | 'destructive';
   big?: boolean;
   arrow?: boolean;
 };
@@ -141,6 +248,7 @@ export function Button({ variant = 'ghost', big, arrow, className, children, ...
         variant === 'primary' && 'border-black bg-ink text-white',
         variant === 'ghost' && 'border-line bg-card text-ink',
         variant === 'danger' && 'border-bad bg-card text-bad',
+        variant === 'destructive' && 'border-ink bg-missed text-ink',
         className,
       )}
     >
@@ -157,7 +265,7 @@ export function Card({ children, className }: { children: ReactNode; className?:
 /** En-tête d'écran : titre, puis une ligne de contexte facultative en dessous (jamais d'étiquette au-dessus). */
 export function TopBar({ title, meta, backTo, right }: { title: string; meta?: ReactNode; backTo?: string | true; right?: ReactNode }) {
   // Une page avec retour se quitte aussi en glissant depuis le bord gauche.
-  useSwipeBack(backTo ? () => (backTo === true ? back() : go(backTo)) : null);
+  useBackTarget(backTo && backTo !== true ? () => go(backTo) : null);
   return (
     <header className="pt-safe sticky top-0 z-20 bg-page/95 backdrop-blur">
       <div className="flex min-h-16 items-center gap-2 px-3">
@@ -345,25 +453,44 @@ export function Segmented<T extends string>({
   onChange,
   label,
   className,
+  size = "md",
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
   label: string;
   className?: string;
+  /** sm : contrôle compact (32 px, façon contrôle segmenté iOS) pour les réglages d'affichage. */
+  size?: "md" | "sm";
 }) {
-  const i = Math.max(0, options.findIndex((o) => o.value === value));
+  const i = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
+  const sm = size === "sm";
   return (
     <div
-      className={cx('relative grid rounded-full bg-deep p-1', className)}
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      className={cx(
+        "relative grid rounded-full bg-deep",
+        sm ? "p-0.5" : "p-1",
+        className,
+      )}
+      style={{
+        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+      }}
       role="radiogroup"
       aria-label={label}
     >
       <span
         aria-hidden
-        className="segment-thumb absolute inset-y-1 left-1 rounded-full bg-ink"
-        style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${i * 100}%)` }}
+        className={cx(
+          "segment-thumb absolute rounded-full bg-ink",
+          sm ? "inset-y-0.5 left-0.5" : "inset-y-1 left-1",
+        )}
+        style={{
+          width: `calc((100% - ${sm ? 4 : 8}px) / ${options.length})`,
+          transform: `translateX(${i * 100}%)`,
+        }}
       />
       {options.map((o) => (
         <button
@@ -372,7 +499,11 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('relative min-h-10 rounded-full px-4 text-sm font-bold transition-colors', o.value === value ? 'text-white' : 'text-ink-soft')}
+          className={cx(
+            "relative rounded-full font-bold transition-colors",
+            sm ? "min-h-8 px-3 text-[13px]" : "min-h-10 px-4 text-sm",
+            o.value === value ? "text-white" : "text-ink-soft",
+          )}
         >
           {o.label}
         </button>

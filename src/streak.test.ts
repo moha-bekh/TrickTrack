@@ -17,6 +17,7 @@ describe('série hebdomadaire', () => {
   it('compte les semaines d’affilée avec au moins une session', () => {
     const s = weekStreak([day(0), day(-7), day(-8), day(-14)], NOW);
     expect(s).toMatchObject({ weeks: 3, safe: true, thisWeek: 1 });
+    expect(s.days.filter(Boolean)).toHaveLength(s.daysThisWeek);
   });
 
   it('une semaine encore vide ne casse pas la série avant la fin', () => {
@@ -68,9 +69,47 @@ describe('widget', () => {
   it('résume série, prochain trick et médailles', () => {
     const w = widgetSnapshot([day(-1), day(-7)], NOW, { name: 'Ollie', stance: 'fakie', score: null }, { unlocked: 2, total: 7 });
     expect(w).toMatchObject({ streakWeeks: 2, safe: true, thisWeek: 1, nextName: 'Ollie F', nextScore: '–', medals: 2, medalsTotal: 7 });
-    expect(w.statusLabel).toBe('1 session this week');
+    expect(w.statusLabel).toBe('Week done');
+    expect(w.daysLabel).toBe('1/7');
+    expect(w.weekDays.filter(Boolean)).toHaveLength(1);
+    expect(w.rollover.weekDays.some(Boolean)).toBe(false);
     // Lundi prochain : la série tient encore (la semaine passée compte), mais la nouvelle est à valider.
     expect(w.weekEndsAt).toBe(new Date(2026, 11, 21).getTime());
     expect(w.rollover).toMatchObject({ streakWeeks: 2, safe: false, statusLabel: 'Skate this week to keep it' });
+  });
+});
+
+describe('jours roulés de la semaine', () => {
+  it('compte les jours distincts, lundi → dimanche', () => {
+    const now = new Date(2026, 11, 24, 18); // jeudi
+    const at = (d: number, h = 10) => ({ startedAt: new Date(2026, 11, d, h).getTime() });
+    const s = weekStreak([at(21), at(21, 16), at(23), at(24), at(20)], now); // lun ×2, mer, jeu ; dim d'avant
+    expect(s.days).toEqual([true, false, true, true, false, false, false]);
+    expect(s.daysThisWeek).toBe(3);
+    expect(s.today).toBe(3);
+    expect(s.thisWeek).toBe(4);
+  });
+});
+
+describe('objectif de jours par semaine', () => {
+  const now = new Date(2026, 11, 24, 18); // jeudi
+  const at = (m: number, d: number) => ({ startedAt: new Date(2026, m, d, 10).getTime() });
+  // Semaine du 14 : 3 jours ; semaine du 7 : 1 jour ; cette semaine : 2 jours (deux sessions le lundi).
+  const sessions = [at(11, 14), at(11, 15), at(11, 17), at(11, 8), at(11, 21), at(11, 21), at(11, 23)];
+
+  it('une semaine ne compte que si l’objectif est atteint (jours distincts)', () => {
+    expect(weekStreak(sessions, now, 1)).toMatchObject({ weeks: 3, safe: true, remaining: 0 });
+    const g2 = weekStreak(sessions, now, 2);
+    expect(g2).toMatchObject({ weeks: 2, safe: true, goal: 2, remaining: 0, daysThisWeek: 2 });
+    const g3 = weekStreak(sessions, now, 3);
+    // Cette semaine n'y est pas encore : la série court jusqu'à la semaine précédente (3 jours).
+    expect(g3).toMatchObject({ weeks: 1, safe: false, remaining: 1 });
+  });
+
+  it('le widget affiche jours / objectif', () => {
+    const w = widgetSnapshot(sessions, now, null, { unlocked: 0, total: 7 }, 3);
+    expect(w.daysLabel).toBe('2/7');
+    expect(w.safe).toBe(false);
+    expect(w.statusLabel).toBe('1 more day this week');
   });
 });
